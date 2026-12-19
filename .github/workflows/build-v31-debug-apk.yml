@@ -39,7 +39,6 @@ jobs:
             echo "ERROR: Android SDK manager not found"
             exit 1
           fi
-          chmod +x "$SDKMANAGER"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           "$SDKMANAGER" --version
 
