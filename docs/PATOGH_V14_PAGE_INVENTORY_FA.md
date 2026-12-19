@@ -1,0 +1,129 @@
+# فهرست اولیه صفحات و اجزای پاتوق V14
+
+تعداد فایل‌های صفحه زیر `lib/pages` (شامل زیرپوشه‌ها): 88
+
+این فهرست از Snapshot با SHA256 بسته ZIP `5ee85ddb38f560dfafb17eb2dd379d193f039a8db903a227dc6b0b044767270a` استخراج شده است. وجود فایل به معنی route فعال یا تکمیل عملکرد نیست؛ باید با RootShell، navigation و deep-link تطبیق داده شود.
+
+## lib/pages
+- `lib/pages/ai_concierge_page.dart`
+- `lib/pages/archive_page.dart`
+- `lib/pages/badges_page.dart`
+- `lib/pages/booking_builder_page.dart`
+- `lib/pages/calendar_page.dart`
+- `lib/pages/campaigns_page.dart`
+- `lib/pages/category_events_page.dart`
+- `lib/pages/chat_page.dart`
+- `lib/pages/chat_room_page.dart`
+- `lib/pages/communities_page.dart`
+- `lib/pages/conference_center_page.dart`
+- `lib/pages/coordinator_dashboard_page.dart`
+- `lib/pages/create_event_page.dart`
+- `lib/pages/dependents_page.dart`
+- `lib/pages/ecosystem_hub_page.dart`
+- `lib/pages/edit_profile_page.dart`
+- `lib/pages/engagement_hub_page.dart`
+- `lib/pages/enterprise_page.dart`
+- `lib/pages/event_detail_page.dart`
+- `lib/pages/event_memories_page.dart`
+- `lib/pages/event_request_page.dart`
+- `lib/pages/feedback_center_page.dart`
+- `lib/pages/game_detail_page.dart`
+- `lib/pages/game_page.dart`
+- `lib/pages/game_room_play_page.dart`
+- `lib/pages/golrizon_page.dart`
+- `lib/pages/group_quality_page.dart`
+- `lib/pages/home_page.dart`
+- `lib/pages/host_dashboard_page.dart`
+- `lib/pages/iran_location_picker_page.dart`
+- `lib/pages/legal_page.dart`
+- `lib/pages/matching_page.dart`
+- `lib/pages/membership_clubs_page.dart`
+- `lib/pages/memorial_center_page.dart`
+- `lib/pages/memories_library_page.dart`
+- `lib/pages/my_circle_page.dart`
+- `lib/pages/notifications_page.dart`
+- `lib/pages/organizer_dashboard_page.dart`
+- `lib/pages/patogh_passport_page.dart`
+- `lib/pages/payment_page.dart`
+- `lib/pages/payment_success_page.dart`
+- `lib/pages/post_event_feedback_page.dart`
+- `lib/pages/privacy_page.dart`
+- `lib/pages/private_events_page.dart`
+- `lib/pages/profile_page.dart`
+- `lib/pages/professional_public_profile_page.dart`
+- `lib/pages/reputation_page.dart`
+- `lib/pages/reservation_page.dart`
+- `lib/pages/reservation_reminder_page.dart`
+- `lib/pages/role_center_page.dart`
+- `lib/pages/root_shell.dart`
+- `lib/pages/route_story_page.dart`
+- `lib/pages/services_hub_page.dart`
+- `lib/pages/social_discovery_page.dart`
+- `lib/pages/social_hub_page.dart`
+- `lib/pages/social_links_page.dart`
+- `lib/pages/sponsorship_page.dart`
+- `lib/pages/startup_diagnostic_page.dart`
+- `lib/pages/stories_page.dart`
+- `lib/pages/story_engine_page.dart`
+- `lib/pages/surprise_page.dart`
+- `lib/pages/time_occasion_hub_page.dart`
+- `lib/pages/timeline_page.dart`
+- `lib/pages/venue_booking_requests_page.dart`
+- `lib/pages/venue_dashboard_page.dart`
+- `lib/pages/venue_menu_page.dart`
+- `lib/pages/venue_types_page.dart`
+
+## lib/pages/admin
+- `lib/pages/admin/admin_approvals_page.dart`
+- `lib/pages/admin/admin_banner_campaign_page.dart`
+- `lib/pages/admin/admin_dashboard_page.dart`
+- `lib/pages/admin/admin_entities_page.dart`
+- `lib/pages/admin/admin_events_page.dart`
+- `lib/pages/admin/admin_finance_page.dart`
+- `lib/pages/admin/admin_golrizon_page.dart`
+- `lib/pages/admin/admin_moderation_page.dart`
+- `lib/pages/admin/admin_private_event_pricing_page.dart`
+- `lib/pages/admin/admin_reports_page.dart`
+- `lib/pages/admin/admin_users_page.dart`
+- `lib/pages/admin/category_management_page.dart`
+- `lib/pages/admin/engagement_admin_page.dart`
+- `lib/pages/admin/time_engine_admin_page.dart`
+
+## lib/pages/auth
+- `lib/pages/auth/interests_page.dart`
+- `lib/pages/auth/login_page.dart`
+- `lib/pages/auth/otp_page.dart`
+- `lib/pages/auth/personality_test_page.dart`
+- `lib/pages/auth/profile_setup_page.dart`
+
+## مدل‌ها
+- `lib/models/chat_message.dart`
+- `lib/models/community.dart`
+- `lib/models/ecosystem_models.dart`
+- `lib/models/engagement_models.dart`
+- `lib/models/media_attachment.dart`
+- `lib/models/patogh_category.dart`
+- `lib/models/patogh_event.dart`
+- `lib/models/professional_role_application.dart`
+- `lib/models/role_request.dart`
+- `lib/models/story_item.dart`
+- `lib/models/timeline_comment.dart`
+- `lib/models/timeline_post.dart`
+- `lib/models/user_profile.dart`
+- `lib/models/user_role.dart`
+- `lib/models/v10_models.dart`
+- `lib/models/v11_models.dart`
+- `lib/models/v8_models.dart`
+- `lib/models/v9_models.dart`
+
+## سرویس‌ها
+- `lib/services/calendar_provider_contracts.dart`
+- `lib/services/media_policy.dart`
+- `lib/services/media_service.dart`
+- `lib/services/platform_services.dart`
+- `lib/services/provider_contracts.dart`
+- `lib/services/video_duration_probe.dart`
+- `lib/services/video_duration_probe_io.dart`
+- `lib/services/video_duration_probe_stub.dart`
+## به‌روزرسانی R7
+صفحه `venue_booking_requests_page.dart` برای صندوق ورودی میزبان و صندوق خروجی برگزارکننده افزوده شد؛ هر دو مسیر از RPCهای مالک‌محور استفاده می‌کنند و در داشبورد نقش مربوطه لینک دارند.

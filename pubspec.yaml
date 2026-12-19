@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.0+31
 
 environment:
   sdk: ^3.13.3
@@ -61,6 +61,15 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
 
+  fonts:
+    - family: PatoghNoto
+      fonts:
+        - asset: assets/fonts/PatoghNoto-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PatoghNoto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PatoghNoto-Bold.ttf
+          weight: 700
   assets:
     - assets/branding/patogh_logo.png
     - assets/branding/app_icon_1024.png

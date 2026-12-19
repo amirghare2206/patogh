@@ -1,10 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-enum StartupStatus {
-  starting,
-  ready,
-  failed,
-}
+enum StartupStatus { starting, ready, failed }
 
 class StartupState extends ChangeNotifier {
   StartupStatus status = StartupStatus.starting;

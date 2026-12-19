@@ -101,14 +101,12 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (!AppConfig.isProduction)
+                if (!AppConfig.useSupabase)
                   Text(
-                    AppConfig.isStaging
-                        ? 'حالت تست چندکاربره: کد ورود 1234 است.'
-                        : 'حالت Demo: کد ورود 1234 است.',
+                    'حالت Demo: کد ورود 1234 است.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: Color(0xFF888888),
+                      color: Color(0xFF9BA5BC),
                       fontSize: 11,
                     ),
                   ),

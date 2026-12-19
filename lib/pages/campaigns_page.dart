@@ -23,13 +23,13 @@ class CampaignsPage extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 11),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFF181818),
+                color: const Color(0xFF20263B),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: const Color(0xFF2A2A2A),
+                    backgroundColor: const Color(0xFF2A314A),
                     child: Text(
                       '${campaign.percent}٪',
                       style: const TextStyle(
@@ -50,7 +50,7 @@ class CampaignsPage extends StatelessWidget {
                         Text(
                           campaign.audience,
                           style: const TextStyle(
-                            color: Color(0xFF999999),
+                            color: Color(0xFFADB6CA),
                             fontSize: 10,
                           ),
                         ),
@@ -72,7 +72,7 @@ class CampaignsPage extends StatelessWidget {
           const Text(
             'کمپین‌ها در Production می‌توانند بر اساس شهر، دسته، میزبان، آژانس، کاربر جدید، رزرو گروهی، B2E، زمان مانده تا رویداد و سقف مصرف هدف‌گذاری شوند.',
             style: TextStyle(
-              color: Color(0xFFAAAAAA),
+              color: Color(0xFFC2C9D9),
               height: 1.7,
               fontSize: 11,
             ),

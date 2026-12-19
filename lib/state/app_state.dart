@@ -19,14 +19,52 @@ import 'package:patogh/models/user_role.dart';
 import 'package:patogh/models/v8_models.dart';
 import 'package:patogh/services/media_service.dart';
 import 'package:patogh/services/platform_services.dart';
+import 'package:patogh/state/v9_state.dart';
+import 'package:patogh/state/v10_state.dart';
+import 'package:patogh/state/v11_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+String? _bannerAssetPathV27(dynamic raw) {
+  final value = raw?.toString().trim() ?? '';
+  return value.startsWith('asset://') ? value.substring(8) : null;
+}
+
+String? _bannerRemoteUrlV27(dynamic raw) {
+  final value = raw?.toString().trim() ?? '';
+  if (value.isEmpty || value.startsWith('asset://')) return null;
+  return value;
+}
+
 class AppState extends ChangeNotifier {
+  static const Map<String, String> _moduleRefreshDomains = {
+    'event_feed': 'patogh_events',
+    'event_engagement': 'event_engagement',
+    'event_requests': 'event_requests',
+    'event_operations': 'event_operations',
+    'circles': 'circle_members',
+    'memorials': 'memorials_v14',
+    'calendar': 'calendar_sources',
+    'memories': 'event_memories',
+    'private_events': 'event_invitations',
+    'clubs': 'membership_clubs',
+    'conferences': 'conference_registrations',
+    'enterprise': 'organizations',
+    'sponsorship': 'event_sponsorships',
+    'surprises': 'surprise_plans',
+    'golrizon': 'golrizon_campaigns',
+    'discovery': 'venue_profiles',
+    'roles': 'user_roles',
+    'role_reviews': 'role_reviews_v16',
+  };
   SharedPreferences? _prefs;
   StreamSubscription<List<ChatMessage>>? _chatSubscription;
   Timer? _sharedRefreshDebounce;
+  Timer? _professionalRoleRefreshDebounce;
+  Completer<void>? _professionalRoleRefreshCompleter;
   bool _sharedRefreshRunning = false;
-  bool _sharedRefreshPending = false;
+  final Set<String> _pendingRealtimeTables = <String>{};
+  Completer<void>? _sharedRefreshCompleter;
+  final Set<String> lastRealtimeTables = <String>{};
 
   bool loggedIn = false;
   String phone = '';
@@ -82,7 +120,6 @@ class AppState extends ChangeNotifier {
       List<TimelineComment>.unmodifiable(
         timelineComments[postId] ?? const <TimelineComment>[],
       );
-
 
   final List<StoryItem> stories = <StoryItem>[
     const StoryItem(
@@ -562,6 +599,7 @@ class AppState extends ChangeNotifier {
       placement: 'home',
       audience: 'همه کاربران',
       actionLabel: 'مشاهده رویدادها',
+      actionTarget: 'events',
       imageAsset: 'assets/banners/01_discover_events.jpg',
     ),
     const BannerItem(
@@ -571,6 +609,7 @@ class AppState extends ChangeNotifier {
       placement: 'home',
       audience: 'همه کاربران',
       actionLabel: 'ساخت دعوت‌نامه',
+      actionTarget: 'private_events',
       imageAsset: 'assets/banners/02_private_invites.jpg',
     ),
     const BannerItem(
@@ -580,6 +619,7 @@ class AppState extends ChangeNotifier {
       placement: 'home',
       audience: 'همه کاربران',
       actionLabel: 'مشاهده خاطره‌ها',
+      actionTarget: 'memories',
       imageAsset: 'assets/banners/03_memories.jpg',
     ),
     const BannerItem(
@@ -589,6 +629,7 @@ class AppState extends ChangeNotifier {
       placement: 'home',
       audience: 'همه کاربران',
       actionLabel: 'شروع',
+      actionTarget: 'surprise',
       imageAsset: 'assets/banners/04_surprise_golrizon.jpg',
     ),
     const BannerItem(
@@ -598,6 +639,7 @@ class AppState extends ChangeNotifier {
       placement: 'home',
       audience: 'همه کاربران',
       actionLabel: 'دیدن مناسبت‌ها',
+      actionTarget: 'calendar',
       imageAsset: 'assets/banners/05_smart_calendar.jpg',
     ),
     const BannerItem(
@@ -607,6 +649,7 @@ class AppState extends ChangeNotifier {
       placement: 'timeline',
       audience: 'شرکت‌کنندگان',
       actionLabel: 'ثبت تجربه',
+      actionTarget: 'events',
       imageAsset: 'assets/banners/03_memories.jpg',
     ),
   ];
@@ -681,6 +724,9 @@ class AppState extends ChangeNotifier {
 
   String selectedProvince = 'خراسان رضوی';
   String selectedCity = 'مشهد';
+
+  bool socialLinksLoading = false;
+  String? socialLinksError;
 
   final List<SocialLinkItem> socialLinks = <SocialLinkItem>[
     const SocialLinkItem(
@@ -854,33 +900,41 @@ class AppState extends ChangeNotifier {
       }
     }
 
-    _loadLocalSets();
-    _loadLocalChats();
-    if (!AppConfig.useSupabase) {
-      _loadLocalTimelineV14();
+    if (AppConfig.useSupabase) {
+      _clearDemoContentForRemoteMode();
+    } else {
+      _loadLocalSets();
+      _loadLocalChats();
+      if (!AppConfig.useSupabase) {
+        _loadLocalTimelineV14();
+      }
     }
 
     events
-      ..clear()
-      ..addAll(mock.events);
-
+      ..clear();
     categories
-      ..clear()
-      ..addAll(mock.categories);
-    _loadCustomCategories();
+      ..clear();
+    if (!AppConfig.useSupabase) {
+      events.addAll(mock.events);
+      categories.addAll(mock.categories);
+      _loadCustomCategories();
+    }
 
     if (AppConfig.useSupabase) {
       loggedIn = PlatformServices.hasRemoteSession;
+      eventRequests.clear();
 
-      final remoteEvents = await PlatformServices.fetchEvents();
-      // In remote mode an empty server list is genuinely empty; never keep
-      // demo events and present them as real beta data.
-      events
-        ..clear()
-        ..addAll(remoteEvents);
-
-      final remoteCategories = await PlatformServices.fetchCategoriesV6();
-      if (remoteCategories.isNotEmpty) {
+      // The public shell is the login screen until a Supabase session exists.
+      // Do not issue authenticated Data API reads as anon during cold startup.
+      if (loggedIn) {
+        final remoteEvents = await PlatformServices.fetchEvents();
+        // In remote mode an empty server list is genuinely empty; never keep
+        // demo events and present them as real beta data.
+        events
+          ..clear()
+          ..addAll(remoteEvents);
+  
+        final remoteCategories = await PlatformServices.fetchCategoriesV6();
         categories
           ..clear()
           ..addAll(
@@ -897,35 +951,37 @@ class AppState extends ChangeNotifier {
               }),
             ),
           );
-      }
-
-      final remoteBanners = await PlatformServices.fetchBannersV13();
-      if (remoteBanners.isNotEmpty) {
-        final parsed = <BannerItem>[];
-        for (final row in remoteBanners) {
-          final placements = (row['banner_placements'] as List?) ?? const [];
-          final audienceRules = Map<String, dynamic>.from(
-            (row['audience_rules'] as Map?) ?? const <String, dynamic>{},
-          );
-          for (final rawPlacement in placements) {
-            final placementMap = Map<String, dynamic>.from(rawPlacement as Map);
-            parsed.add(
-              BannerItem(
-                id: '${row['id']}',
-                title: (row['title'] as String?) ?? 'پاتوق',
-                subtitle: (row['subtitle'] as String?) ?? '',
-                placement: (placementMap['placement'] as String?) ?? 'home',
-                audience: (audienceRules['label'] as String?) ?? 'همه کاربران',
-                actionLabel: (row['action_label'] as String?) ?? 'مشاهده',
-                sponsored: (row['sponsored'] as bool?) ?? false,
-                imageUrl: (row['media_url'] as String?)?.trim().isEmpty == true
-                    ? null
-                    : (row['media_url'] as String?),
-              ),
+  
+        final remoteBanners = await PlatformServices.fetchBannersV13();
+        if (AppConfig.useSupabase) banners.clear();
+        if (remoteBanners.isNotEmpty) {
+          final parsed = <BannerItem>[];
+          for (final row in remoteBanners) {
+            final placements = (row['banner_placements'] as List?) ?? const [];
+            final audienceRules = Map<String, dynamic>.from(
+              (row['audience_rules'] as Map?) ?? const <String, dynamic>{},
             );
+            for (final rawPlacement in placements) {
+              final placementMap = Map<String, dynamic>.from(rawPlacement as Map);
+              parsed.add(
+                BannerItem(
+                  id: '${row['id']}',
+                  title: (row['title'] as String?) ?? 'پاتوق',
+                  subtitle: (row['subtitle'] as String?) ?? '',
+                  placement: (placementMap['placement'] as String?) ?? 'home',
+                  audience: (audienceRules['label'] as String?) ?? 'همه کاربران',
+                  actionLabel: (row['action_label'] as String?) ?? 'مشاهده',
+                  actionTarget: (row['action_target'] as String?) ?? 'events',
+                  sponsored: (row['sponsored'] as bool?) ?? false,
+                  imageAsset: _bannerAssetPathV27(row['media_url']),
+                  imageUrl: _bannerRemoteUrlV27(row['media_url']),
+                ),
+              );
           }
         }
-        final baked = List<BannerItem>.from(banners);
+        final baked = AppConfig.useSupabase
+            ? const <BannerItem>[]
+            : List<BannerItem>.from(banners);
         banners
           ..clear()
           ..addAll(parsed)
@@ -938,6 +994,7 @@ class AppState extends ChangeNotifier {
             ),
           );
       }
+      }
 
       if (loggedIn) {
         final remoteProfile = await PlatformServices.loadProfile();
@@ -945,6 +1002,8 @@ class AppState extends ChangeNotifier {
         // a previous account's local profile bypass onboarding for this user.
         profile = remoteProfile;
         if (remoteProfile != null) {
+          if (remoteProfile.province.isNotEmpty) selectedProvince = remoteProfile.province;
+          selectedCity = remoteProfile.city;
           await _persistProfile();
         } else {
           await _prefs?.remove('profile');
@@ -961,6 +1020,8 @@ class AppState extends ChangeNotifier {
         await _persistRoles();
 
         await _syncReservationsFromRemote();
+        await refreshEventRequestsV14(notify: false);
+        await _refreshEventPoliciesV14();
         favoriteIds
           ..clear()
           ..addAll(await PlatformServices.fetchFavorites());
@@ -969,6 +1030,11 @@ class AppState extends ChangeNotifier {
         await PlatformServices.registerPushToken();
 
         await refreshSocialV12(notify: false);
+        try {
+          await refreshSocialLinksV14(notify: false);
+        } catch (error) {
+          debugPrint('Social links load skipped: $error');
+        }
 
         if (role == UserRole.admin) {
           final remoteRoleRequests =
@@ -979,8 +1045,12 @@ class AppState extends ChangeNotifier {
               remoteRoleRequests.map(
                 (row) => RoleRequest(
                   id: '${row['id']}',
-                  applicantName: (row['applicant_name'] as String?) ?? 'کاربر درخواست‌دهنده',
-                  requestedRole: UserRoleX.fromKey(row['requested_role'] as String?),
+                  applicantName:
+                      (row['applicant_name'] as String?) ??
+                      'کاربر درخواست‌دهنده',
+                  requestedRole: UserRoleX.fromKey(
+                    row['requested_role'] as String?,
+                  ),
                   note: (row['note'] as String?) ?? '',
                   status: (row['status'] as String?) ?? 'pending',
                 ),
@@ -990,53 +1060,455 @@ class AppState extends ChangeNotifier {
       }
     }
 
-    chats.putIfAbsent(
-      'support',
-      () => const [
-        ChatMessage(
-          text: 'سلام! به پشتیبانی پاتوق خوش اومدی.',
-          mine: false,
-          time: '۱۰:۳۰',
-        ),
-      ],
-    );
+    if (!AppConfig.useSupabase) {
+      chats.putIfAbsent(
+        'support',
+        () => const [
+          ChatMessage(
+            text: 'سلام! به پشتیبانی پاتوق خوش اومدی.',
+            mine: false,
+            time: '۱۰:۳۰',
+          ),
+        ],
+      );
+    }
 
     if (AppConfig.useSupabase && loggedIn) _startSharedDataRealtime();
   }
 
-  void _startSharedDataRealtime() {
-    if (!AppConfig.useSupabase || !loggedIn) return;
-    unawaited(PlatformServices.subscribeToSharedData(_scheduleSharedRefresh).catchError((_) {}));
+  /// Refreshes the participant's public discovery surface and account-owned
+  /// booking state. Each source is isolated so one optional endpoint cannot
+  /// prevent the remaining home data from refreshing.
+  Future<List<String>> refreshParticipantHomeV14() async {
+    if (!AppConfig.useSupabase || !loggedIn) return const <String>[];
+    final errors = <String>[];
+
+    try {
+      final remoteEvents = await PlatformServices.fetchEvents();
+      events
+        ..clear()
+        ..addAll(remoteEvents);
+    } catch (error) {
+      errors.add('رویدادها: $error');
+    }
+
+    try {
+      final remoteCategories = await PlatformServices.fetchCategoriesV6();
+      categories
+        ..clear()
+        ..addAll(remoteCategories.map((row) => PatoghCategory.fromJson({
+          'id': row['id'],
+          'title': row['title'],
+          'subtitle': row['subtitle'],
+          'iconCodePoint': row['icon_code_point'],
+          'colorValue': row['color_value'],
+          'sortOrder': row['sort_order'],
+          'isActive': row['is_active'],
+          'logoUrl': row['logo_url'],
+        })));
+    } catch (error) {
+      errors.add('دسته‌ها: $error');
+    }
+
+    try {
+      final remoteBanners = await PlatformServices.fetchBannersV13();
+      final parsed = <BannerItem>[];
+      for (final row in remoteBanners) {
+        final placements = (row['banner_placements'] as List?) ?? const [];
+        final audienceRules = Map<String, dynamic>.from(
+          (row['audience_rules'] as Map?) ?? const <String, dynamic>{},
+        );
+        for (final rawPlacement in placements) {
+          final placement = Map<String, dynamic>.from(rawPlacement as Map);
+          parsed.add(BannerItem(
+            id: '${row['id']}',
+            title: (row['title'] as String?) ?? 'پاتوق',
+            subtitle: (row['subtitle'] as String?) ?? '',
+            placement: (placement['placement'] as String?) ?? 'home',
+            audience: (audienceRules['label'] as String?) ?? 'همه کاربران',
+            actionLabel: (row['action_label'] as String?) ?? 'مشاهده',
+            actionTarget: (row['action_target'] as String?) ?? 'events',
+            sponsored: (row['sponsored'] as bool?) ?? false,
+            imageAsset: _bannerAssetPathV27(row['media_url']),
+            imageUrl: _bannerRemoteUrlV27(row['media_url']),
+          ));
+        }
+      }
+      banners
+        ..clear()
+        ..addAll(parsed);
+    } catch (error) {
+      errors.add('بنرها: $error');
+    }
+
+    try {
+      await refreshDependentsV17(notify: false);
+    } catch (error) {
+      errors.add('افراد تحت سرپرستی: $error');
+    }
+
+    try {
+      await _syncReservationsFromRemote();
+    } catch (error) {
+      errors.add('رزروها: $error');
+    }
+    try {
+      favoriteIds
+        ..clear()
+        ..addAll(await PlatformServices.fetchFavorites());
+      await _persistSets();
+    } catch (error) {
+      errors.add('علاقه‌مندی‌ها: $error');
+    }
+    try {
+      await _refreshEventPoliciesV14();
+    } catch (error) {
+      errors.add('شرایط رویدادها: $error');
+    }
+    try {
+      await refreshSocialV12(notify: false);
+    } catch (error) {
+      errors.add('اجتماع: $error');
+    }
+    try {
+      await refreshSocialLinksV14(notify: false);
+    } catch (error) {
+      errors.add('شبکه‌های اجتماعی: $error');
+    }
+
+    if (AppConfig.batch1ServicesEnabled) {
+      try {
+        await v9State.loadRemoteData();
+        await v9State.refreshLoadedMemories();
+      } catch (error) {
+        errors.add('خاطرات/دعوت‌ها: $error');
+      }
+      try {
+        await v11State.loadTimeData();
+        await v11State.loadMemorials();
+      } catch (error) {
+        errors.add('تقویم/مموریال: $error');
+      }
+    }
+    if (AppConfig.batch2ServicesEnabled) {
+      try {
+        await v10State.loadRemoteData(admin: activeRole == UserRole.admin);
+        await v10State.refreshLoadedSurpriseDetails();
+      } catch (error) {
+        errors.add('سورپرایز/گل‌ریزون: $error');
+      }
+    }
+
+    // Batch 3 pages load their own server-backed data when opened.
+
+    notifyListeners();
+    return errors;
   }
 
-  void _scheduleSharedRefresh() {
+  void _clearDemoContentForRemoteMode() {
+    profile = null;
+    enabledRoles
+      ..clear()
+      ..add(UserRole.participant);
+    events.clear();
+    categories.clear();
+    reservedIds.clear();
+    waitlistIds.clear();
+    favoriteIds.clear();
+    paidIds.clear();
+    outstandingDebt = 0;
+    chats.clear();
+    timelinePosts.clear();
+    timelineComments.clear();
+    stories.clear();
+    communities.clear();
+    dependents.clear();
+    eventPolicies.clear();
+    reputations.clear();
+    eventPopularity.clear();
+    eventComments.clear();
+    feedbackEntries.clear();
+    eventRequests.clear();
+    venueMenu.clear();
+    discountCampaigns.clear();
+    banners.clear();
+    organizations.clear();
+    corporateRequests.clear();
+    sponsorships.clear();
+    attendanceHistory.clear();
+    socialLinks.clear();
+    socialLinksLoading = false;
+    socialLinksError = null;
+    circleMembers.clear();
+    familiarFaces.clear();
+    membershipClubs.clear();
+    eventAlbum.clear();
+    roleRequests.clear();
+    _demoSharedPostIds.clear();
+  }
+
+  Future<void> _refreshEventPoliciesV14() async {
+    if (!AppConfig.useSupabase || !loggedIn || events.isEmpty) {
+      eventPolicies.clear();
+      return;
+    }
+    final rows = await PlatformServices.fetchEventPoliciesV14(
+      events.map((event) => event.id).toList(growable: false),
+    );
+    eventPolicies
+      ..clear()
+      ..addEntries(rows.map((row) {
+        final eventId = '${row['event_id']}';
+        return MapEntry(
+          eventId,
+          EventAudiencePolicy(
+            eventId: eventId,
+            geographicLevel: '${row['geographic_level'] ?? 'شهری'}',
+            geographicLabel: '${row['geographic_label'] ?? ''}',
+            minAge: (row['min_age'] as num?)?.toInt() ?? 18,
+            maxAge: (row['max_age'] as num?)?.toInt() ?? 65,
+            genderPolicy: '${row['gender_policy'] ?? 'عمومی'}',
+            attendanceMode: '${row['attendance_mode'] ?? 'بزرگسال'}',
+            sponsored: row['sponsored'] == true,
+            sponsorName: '${row['sponsor_name'] ?? ''}',
+            noShowPenalty: (row['no_show_penalty'] as num?)?.toInt() ?? 0,
+          ),
+        );
+      }));
+  }
+
+  /// Reconciles locally cached role access with the server authority.
+  /// A role becomes selectable only when user_roles marks it active.
+  Future<void> refreshProfessionalRoles({bool notify = true}) async {
+    if (!AppConfig.useSupabase || !loggedIn) return;
+    final remoteRoles = await PlatformServices.fetchMyRolesV12();
+    enabledRoles
+      ..clear()
+      ..add(UserRole.participant)
+      ..addAll(remoteRoles.map(UserRoleX.fromKey));
+    if (!enabledRoles.contains(activeRole)) {
+      activeRole = UserRole.participant;
+    }
+    await _persistRoles();
+    if (notify) notifyListeners();
+  }
+
+  void _startSharedDataRealtime() {
+    if (!AppConfig.useSupabase || !loggedIn) return;
+    unawaited(
+      PlatformServices.subscribeToSharedData(
+        _scheduleSharedRefresh,
+        onRoleChange: _scheduleProfessionalRoleRefresh,
+      ).catchError((_) {}),
+    );
+  }
+
+  void _scheduleProfessionalRoleRefresh() {
+    _professionalRoleRefreshDebounce?.cancel();
+    _professionalRoleRefreshCompleter ??= Completer<void>();
+    _professionalRoleRefreshDebounce = Timer(
+      const Duration(milliseconds: 500),
+      () async {
+        try {
+          if (!loggedIn || !AppConfig.useSupabase) return;
+          await refreshProfessionalRoles(notify: false);
+          await v10State.loadRemoteData(admin: activeRole == UserRole.admin);
+          await v10State.refreshLoadedSurpriseDetails();
+          notifyListeners();
+        } catch (_) {
+          // Keep the last known role grants; manual sync remains available.
+        } finally {
+          final completer = _professionalRoleRefreshCompleter;
+          _professionalRoleRefreshCompleter = null;
+          if (completer != null && !completer.isCompleted) {
+            completer.complete();
+          }
+        }
+      },
+    );
+  }
+
+  void _scheduleSharedRefresh(String table) {
+    if (!loggedIn || !AppConfig.useSupabase) return;
+    _pendingRealtimeTables.add(_moduleRefreshDomains[table] ?? table);
+    _sharedRefreshCompleter ??= Completer<void>();
     _sharedRefreshDebounce?.cancel();
-    _sharedRefreshDebounce = Timer(const Duration(milliseconds: 650), () async {
-      if (!loggedIn || !AppConfig.useSupabase) return;
-      if (_sharedRefreshRunning) {
-        _sharedRefreshPending = true;
-        return;
+    _sharedRefreshDebounce = Timer(
+      const Duration(milliseconds: 650),
+      () => unawaited(_drainSharedRefresh()),
+    );
+  }
+
+  Future<void> _drainSharedRefresh() async {
+    if (_sharedRefreshRunning) return;
+    _sharedRefreshRunning = true;
+    try {
+      while (_pendingRealtimeTables.isNotEmpty && loggedIn) {
+        final changed = Set<String>.from(_pendingRealtimeTables);
+        _pendingRealtimeTables.clear();
+        lastRealtimeTables
+          ..clear()
+          ..addAll(changed);
+
+        await _refreshSharedDomains(changed);
+
+        // Listeners consume the exact set for this refresh synchronously.
+        notifyListeners();
+        lastRealtimeTables.clear();
       }
-      _sharedRefreshRunning = true;
+    } finally {
+      _sharedRefreshRunning = false;
+      if (_pendingRealtimeTables.isNotEmpty && loggedIn) {
+        _sharedRefreshDebounce?.cancel();
+        _sharedRefreshDebounce = Timer(
+          const Duration(milliseconds: 200),
+          () => unawaited(_drainSharedRefresh()),
+        );
+      } else {
+        final completer = _sharedRefreshCompleter;
+        _sharedRefreshCompleter = null;
+        if (completer != null && !completer.isCompleted) {
+          completer.complete();
+        }
+      }
+    }
+  }
+
+  Future<void> _refreshSharedDomains(Set<String> changed) async {
+    if (changed.contains('dependents')) {
+      try {
+        await refreshDependentsV17(notify: false);
+      } catch (_) {}
+    }
+    if (changed.contains('profiles')) {
+      try {
+        final remoteProfile = await PlatformServices.loadProfile();
+        profile = remoteProfile;
+        if (remoteProfile != null) {
+          if (remoteProfile.province.isNotEmpty) selectedProvince = remoteProfile.province;
+          selectedCity = remoteProfile.city;
+          await _persistProfile();
+        } else {
+          await _prefs?.remove('profile');
+        }
+      } catch (_) {}
+    }
+
+    const socialTables = <String>{
+      'profiles',
+      'timeline_posts',
+      'timeline_likes',
+      'timeline_post_media',
+      'timeline_comments',
+      'timeline_saved_posts',
+      'timeline_shares',
+      'stories',
+      'story_media',
+      'communities',
+      'community_members',
+      'chat_messages',
+      'user_blocks',
+    };
+    if (changed.contains('social') || changed.any(socialTables.contains)) {
       try {
         await refreshSocialV12(notify: false);
+      } catch (_) {}
+    }
+    if ((changed.contains('timeline_comments') || changed.contains('social')) && timelineComments.isNotEmpty) {
+      final postIds = List<String>.from(timelineComments.keys);
+      for (final postId in postIds) {
+        try {
+          final rows = await PlatformServices.fetchTimelineCommentsV14(postId);
+          timelineComments[postId] = rows
+              .map((row) => TimelineComment.fromMap(row))
+              .toList(growable: true);
+        } catch (_) {
+          // Keep the last authorized snapshot if the network is temporarily unavailable.
+        }
+      }
+    }
+    if (changed.contains('social')) {
+      final roomIds = List<String>.from(chats.keys);
+      for (final roomId in roomIds) {
+        try {
+          await _refreshChatRoomV12(roomId);
+        } catch (_) {
+          // Preserve the last authorized room snapshot on transient errors.
+        }
+      }
+    }
+    if (changed.contains('social_links')) {
+      try {
+        await refreshSocialLinksV14(notify: false);
+      } catch (_) {}
+    }
+
+    if (changed.any(const <String>{
+      'patogh_events',
+      'reservations',
+      'event_requests',
+      'event_operations',
+      'event_checkins_v14',
+      'event_operations_audit_v14',
+    }.contains)) {
+      try {
         await _syncReservationsFromRemote();
+        await refreshEventRequestsV14(notify: false);
         final remoteEvents = await PlatformServices.fetchEvents();
         events
           ..clear()
           ..addAll(remoteEvents);
-      } catch (_) {
-        // Keep the last successfully loaded view; the next realtime event or
-        // manual refresh can retry without crashing the UI.
-      } finally {
-        _sharedRefreshRunning = false;
-        notifyListeners();
-        if (_sharedRefreshPending) {
-          _sharedRefreshPending = false;
-          _scheduleSharedRefresh();
-        }
-      }
-    });
+        await _refreshEventPoliciesV14();
+      } catch (_) {}
+    }
+
+    if (AppConfig.batch1ServicesEnabled && changed.any(const <String>{
+      'event_requests',
+      'circle_members',
+      'memorials_v14',
+      'event_invitations',
+      'memory_capsules',
+      'event_memories',
+    }.contains)) {
+      try {
+        await v9State.loadRemoteData();
+        await v9State.refreshLoadedMemories();
+      } catch (_) {}
+    }
+
+    if (AppConfig.batch2ServicesEnabled && changed.any(const <String>{
+      'surprise_plans',
+      'surprise_members',
+      'surprise_items',
+      'golrizon_campaigns',
+      'golrizon_settlements_v14',
+      'payment_intents_v14',
+    }.contains)) {
+      try {
+        await v10State.loadRemoteData(
+          admin: activeRole == UserRole.admin,
+        );
+        await v10State.refreshLoadedSurpriseDetails();
+      } catch (_) {}
+    }
+
+    if (AppConfig.batch1ServicesEnabled && (
+        changed.contains('calendar_sources') ||
+        changed.contains('personal_occasions') ||
+        changed.contains('occasion_reminders') ||
+        changed.contains('circle_members'))) {
+      try {
+        await v11State.loadTimeData();
+      } catch (_) {}
+    }
+
+    if (AppConfig.batch1ServicesEnabled && (
+        changed.contains('memorials_v14') ||
+        changed.contains('memorial_messages_v14'))) {
+      try {
+        await v11State.loadMemorials();
+      } catch (_) {}
+    }
   }
 
   Future<void> requestOtp(String phoneNumber) =>
@@ -1057,6 +1529,8 @@ class AppState extends ChangeNotifier {
       // onboarding; do not carry data over from a previous local session.
       profile = remoteProfile;
       if (remoteProfile != null) {
+        if (remoteProfile.province.isNotEmpty) selectedProvince = remoteProfile.province;
+        selectedCity = remoteProfile.city;
         await _persistProfile();
       } else {
         await _prefs?.remove('profile');
@@ -1069,10 +1543,8 @@ class AppState extends ChangeNotifier {
       if (!enabledRoles.contains(activeRole)) activeRole = UserRole.participant;
       await _persistRoles();
 
-      await _syncReservationsFromRemote();
-      favoriteIds
-        ..clear()
-        ..addAll(await PlatformServices.fetchFavorites());
+      await refreshEventRequestsV14(notify: false);
+      await refreshParticipantHomeV14();
       await PlatformServices.registerPushToken();
       _startSharedDataRealtime();
     }
@@ -1081,22 +1553,99 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    _sharedRefreshDebounce?.cancel();
-    _sharedRefreshPending = false;
+    // Stop receiving new events first, then let an already scheduled shared
+    // refresh finish before clearing account-scoped caches.
     try {
       await PlatformServices.unsubscribeFromSharedData();
     } catch (_) {}
-    await PlatformServices.signOut();
+    try {
+      await _sharedRefreshCompleter?.future;
+      await _professionalRoleRefreshCompleter?.future;
+    } catch (_) {}
+
+    _sharedRefreshDebounce?.cancel();
+    _professionalRoleRefreshDebounce?.cancel();
+    _pendingRealtimeTables.clear();
+    lastRealtimeTables.clear();
+
+    try {
+      await PlatformServices.signOut();
+    } catch (_) {}
+
     loggedIn = false;
+    phone = '';
+    profile = null;
+    selectedProvince = 'خراسان رضوی';
+    selectedCity = 'مشهد';
+    activeRole = UserRole.participant;
+    enabledRoles
+      ..clear()
+      ..add(UserRole.participant);
+    reservedIds.clear();
+    waitlistIds.clear();
+    favoriteIds.clear();
+    paidIds.clear();
+    chats.clear();
+    timelineComments.clear();
+    _timelineActionBusy.clear();
+    _timelineCommentsLoading.clear();
+    eventRequests.clear();
+
+    if (AppConfig.useSupabase) {
+      _clearDemoContentForRemoteMode();
+      v9State.clearAccountData();
+      v10State.clearAccountData();
+      v11State.clearAccountData();
+    }
+
     await _prefs?.setBool('logged_in', false);
+    await _prefs?.remove('phone');
+    await _prefs?.remove('profile');
+    await _prefs?.remove('selected_province');
+    await _prefs?.remove('selected_city');
+    await _persistRoles();
     notifyListeners();
   }
 
-  Future<void> saveProfile(UserProfile newProfile) async {
-    profile = newProfile;
-    await _persistProfile();
-    await PlatformServices.saveProfile(newProfile);
-    notifyListeners();
+  Future<void> saveProfile(
+    UserProfile newProfile, {
+    bool acceptTerms = false,
+  }) async {
+    final previous = profile;
+    final previousProvince = selectedProvince;
+    final previousCity = selectedCity;
+    final resolvedProvince = newProfile.province.isNotEmpty
+        ? newProfile.province
+        : selectedProvince;
+    final persistedProfile = newProfile.copyWith(province: resolvedProvince);
+    try {
+      if (AppConfig.useSupabase) {
+        await PlatformServices.saveProfile(
+          persistedProfile,
+          province: resolvedProvince,
+          acceptTerms: acceptTerms,
+        );
+      }
+      profile = persistedProfile;
+      if (resolvedProvince.isNotEmpty) {
+        selectedProvince = resolvedProvince;
+      }
+      selectedCity = persistedProfile.city;
+      await _persistProfile();
+      await _prefs?.setString('selected_province', selectedProvince);
+      await _prefs?.setString('selected_city', selectedCity);
+      notifyListeners();
+    } catch (_) {
+      profile = previous;
+      selectedProvince = previousProvince;
+      selectedCity = previousCity;
+      if (previous == null) {
+        await _prefs?.remove('profile');
+      } else {
+        await _persistProfile();
+      }
+      rethrow;
+    }
   }
 
   Future<void> setDemoRole(UserRole newRole) async {
@@ -1106,39 +1655,26 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> configureInitialRoles(Set<UserRole> roles) async {
-    enabledRoles
-      ..clear()
-      ..add(UserRole.participant);
-    activeRole = UserRole.participant;
-
-    final requested = roles.where(
-      (role) => role != UserRole.participant && role != UserRole.admin,
-    );
-
-    if (AppConfig.useSupabase) {
-      for (final role in requested) {
-        await PlatformServices.requestRoleV6(
-          role.key,
-          'درخواست اولیه نقش هنگام تکمیل پروفایل',
-        );
-      }
-    } else {
-      enabledRoles.addAll(requested);
-    }
-
-    await _persistRoles();
-    notifyListeners();
-  }
-
   Future<void> switchRole(UserRole newRole) async {
     if (!enabledRoles.contains(newRole)) return;
     activeRole = newRole;
     await _persistRoles();
+    if (AppConfig.useSupabase && AppConfig.batch2ServicesEnabled) {
+      try {
+        await v10State.loadRemoteData(admin: newRole == UserRole.admin);
+        await v10State.refreshLoadedSurpriseDetails();
+      } catch (_) {}
+    }
     notifyListeners();
   }
 
   Future<void> setSelectedLocation(String province, String city) async {
+    final current = profile;
+    if (AppConfig.useSupabase && current != null &&
+        (current.province != province || current.city != city)) {
+      await saveProfile(current.copyWith(province: province, city: city));
+      return;
+    }
     selectedProvince = province;
     selectedCity = city;
     await _prefs?.setString('selected_province', province);
@@ -1146,19 +1682,72 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  String _socialLinkVisibilityKey(SocialLinkVisibility visibility) => switch (visibility) {
+        SocialLinkVisibility.public => 'public',
+        SocialLinkVisibility.sharedEvent => 'shared_event',
+        SocialLinkVisibility.circle => 'circle',
+        SocialLinkVisibility.mutual => 'mutual',
+        SocialLinkVisibility.private => 'private',
+      };
+
+  SocialLinkVisibility _socialLinkVisibilityFromKey(String? value) => switch (value) {
+        'shared_event' => SocialLinkVisibility.sharedEvent,
+        'circle' => SocialLinkVisibility.circle,
+        'mutual' => SocialLinkVisibility.mutual,
+        'private' => SocialLinkVisibility.private,
+        _ => SocialLinkVisibility.public,
+      };
+
+  Future<void> refreshSocialLinksV14({bool notify = true}) async {
+    if (!AppConfig.useSupabase || !loggedIn) return;
+    socialLinksLoading = true;
+    socialLinksError = null;
+    if (notify) notifyListeners();
+    try {
+      final rows = await PlatformServices.fetchMySocialLinksV14();
+      socialLinks
+        ..clear()
+        ..addAll(rows.map((row) => SocialLinkItem(
+              id: row['id'].toString(),
+              platform: row['platform']?.toString() ?? '',
+              handleOrUrl: row['handle_or_url']?.toString() ?? '',
+              visibility: _socialLinkVisibilityFromKey(row['visibility']?.toString()),
+            )));
+    } catch (error) {
+      socialLinksError = error.toString();
+      rethrow;
+    } finally {
+      socialLinksLoading = false;
+      if (notify) notifyListeners();
+    }
+  }
+
   Future<void> addSocialLink({
     required String platform,
     required String url,
     required SocialLinkVisibility visibility,
   }) async {
-    socialLinks.add(
-      SocialLinkItem(
-        id: 'social-${DateTime.now().microsecondsSinceEpoch}',
+    if (AppConfig.useSupabase) {
+      final id = await PlatformServices.createSocialLinkV14(
         platform: platform,
         handleOrUrl: url,
+        visibility: _socialLinkVisibilityKey(visibility),
+      );
+      socialLinks.insert(0, SocialLinkItem(
+        id: id,
+        platform: platform.trim(),
+        handleOrUrl: url.trim(),
         visibility: visibility,
-      ),
-    );
+      ));
+      notifyListeners();
+      return;
+    }
+    socialLinks.add(SocialLinkItem(
+      id: 'social-${DateTime.now().microsecondsSinceEpoch}',
+      platform: platform,
+      handleOrUrl: url,
+      visibility: visibility,
+    ));
     notifyListeners();
   }
 
@@ -1168,7 +1757,21 @@ class AppState extends ChangeNotifier {
   ) async {
     final index = socialLinks.indexWhere((item) => item.id == id);
     if (index == -1) return;
+    if (AppConfig.useSupabase) {
+      await PlatformServices.updateSocialLinkVisibilityV14(
+        id: id,
+        visibility: _socialLinkVisibilityKey(visibility),
+      );
+    }
     socialLinks[index] = socialLinks[index].copyWith(visibility: visibility);
+    notifyListeners();
+  }
+
+  Future<void> removeSocialLink(String id) async {
+    if (AppConfig.useSupabase) {
+      await PlatformServices.deleteSocialLinkV14(id);
+    }
+    socialLinks.removeWhere((item) => item.id == id);
     notifyListeners();
   }
 
@@ -1204,36 +1807,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> requestRole(UserRole requestedRole, String note) async {
-    await PlatformServices.requestRoleV6(requestedRole.key, note);
-    roleRequests.insert(
-      0,
-      RoleRequest(
-        id: 'request-${DateTime.now().microsecondsSinceEpoch}',
-        applicantName: profile?.name ?? 'کاربر پاتوق',
-        requestedRole: requestedRole,
-        note: note,
-      ),
-    );
-    notifyListeners();
-  }
-
-  Future<void> approveRoleRequest(String requestId) async {
-    await PlatformServices.reviewRoleRequestV6(requestId, true);
-    final index = roleRequests.indexWhere((request) => request.id == requestId);
-    if (index == -1) return;
-    roleRequests[index] = roleRequests[index].copyWith(status: 'approved');
-    notifyListeners();
-  }
-
-  Future<void> rejectRoleRequest(String requestId) async {
-    await PlatformServices.reviewRoleRequestV6(requestId, false);
-    final index = roleRequests.indexWhere((request) => request.id == requestId);
-    if (index == -1) return;
-    roleRequests[index] = roleRequests[index].copyWith(status: 'rejected');
-    notifyListeners();
-  }
-
   Future<void> addCategory(PatoghCategory category) async {
     await PlatformServices.saveCategoryV6({
       'id': category.id,
@@ -1256,13 +1829,11 @@ class AppState extends ChangeNotifier {
       (category) => category.id == categoryId,
     );
     if (index == -1) return;
-    categories[index] = categories[index].copyWith(
-      isActive: !categories[index].isActive,
-    );
-    await PlatformServices.toggleCategoryV6(
-      categoryId,
-      categories[index].isActive,
-    );
+    final nextActive = !categories[index].isActive;
+    // The server is authoritative in connected mode. Do not mutate local UI
+    // state until the protected admin RPC succeeds.
+    await PlatformServices.toggleCategoryV6(categoryId, nextActive);
+    categories[index] = categories[index].copyWith(isActive: nextActive);
     await _persistCategories();
     notifyListeners();
   }
@@ -1348,6 +1919,8 @@ class AppState extends ChangeNotifier {
             owner: (row['owner_name'] as String?) ?? 'کاربر پاتوق',
             members: (row['member_count'] as num?)?.toInt() ?? 1,
             joined: (row['joined'] as bool?) ?? false,
+            canPost: (row['can_post'] as bool?) ?? false,
+            memberRole: row['member_role'] as String?,
           ),
         ),
       );
@@ -1369,21 +1942,22 @@ class AppState extends ChangeNotifier {
     }
 
     if (AppConfig.useSupabase) {
+      final uploadedMedia = <MediaAttachment>[];
+      for (final item in media) {
+        uploadedMedia.add(
+          await MediaService.uploadValidated(item, scope: 'post'),
+        );
+      }
       final postId = await PlatformServices.createTimelinePostV12(
         text: text,
         authorName: profile?.name ?? 'کاربر پاتوق',
         roleLabel: role.label,
         eventTitle: eventTitle,
         eventId: eventId,
+        contextRole: role.key,
+        mediaIds: uploadedMedia.map((item) => item.id).toList(growable: false),
       );
-      if (postId == null) return;
-      for (var i = 0; i < media.length; i++) {
-        final uploaded = await MediaService.uploadValidated(
-          media[i],
-          scope: 'post',
-        );
-        await PlatformServices.attachMediaToPostV12(postId, uploaded.id, i);
-      }
+      if (postId == null) throw StateError('POST_CREATE_FAILED');
       await refreshTimelineV14();
       return;
     }
@@ -1428,9 +2002,7 @@ class AppState extends ChangeNotifier {
       final nextLiked = !current.likedByMe;
       timelinePosts[index] = current.copyWith(
         likedByMe: nextLiked,
-        likes: (current.likes + (nextLiked ? 1 : -1))
-            .clamp(0, 1 << 30)
-            .toInt(),
+        likes: (current.likes + (nextLiked ? 1 : -1)).clamp(0, 1 << 30).toInt(),
       );
       await _persistLocalTimelineV14();
     } catch (error) {
@@ -1502,7 +2074,11 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> addTimelineComment(String postId, String text) async {
+  Future<void> addTimelineComment(
+    String postId,
+    String text, {
+    String? parentCommentId,
+  }) async {
     final clean = text.trim();
     if (clean.isEmpty || clean.length > 2000) {
       throw ArgumentError('متن کامنت باید بین ۱ تا ۲۰۰۰ نویسه باشد.');
@@ -1519,6 +2095,7 @@ class AppState extends ChangeNotifier {
           postId: postId,
           text: clean,
           authorName: profile?.name ?? 'کاربر پاتوق',
+          parentCommentId: parentCommentId,
         );
         final rows = await PlatformServices.fetchTimelineCommentsV14(postId);
         timelineComments[postId] = rows
@@ -1535,6 +2112,8 @@ class AppState extends ChangeNotifier {
         authorName: profile?.name ?? 'کاربر پاتوق',
         text: clean,
         createdAt: DateTime.now().toIso8601String(),
+        parentCommentId: parentCommentId,
+        canReply: parentCommentId == null,
       );
       final comments = timelineComments.putIfAbsent(
         postId,
@@ -1556,6 +2135,84 @@ class AppState extends ChangeNotifier {
       _timelineActionBusy.remove(postId);
       notifyListeners();
     }
+  }
+
+  Future<void> editTimelineComment(String postId, String commentId, String text) async {
+    final clean = text.trim();
+    if (clean.isEmpty || clean.length > 2000) {
+      throw ArgumentError('متن کامنت باید بین ۱ تا ۲۰۰۰ نویسه باشد.');
+    }
+    if (AppConfig.useSupabase) {
+      await PlatformServices.editTimelineCommentV18(commentId: commentId, text: clean);
+      await loadTimelineComments(postId);
+      return;
+    }
+    final rows = timelineComments[postId] ?? <TimelineComment>[];
+    final index = rows.indexWhere((item) => item.id == commentId);
+    if (index >= 0) {
+      final old = rows[index];
+      rows[index] = TimelineComment(
+        id: old.id, postId: old.postId, authorId: old.authorId,
+        authorName: old.authorName, text: clean, createdAt: old.createdAt,
+        editedAt: DateTime.now().toIso8601String(), parentCommentId: old.parentCommentId,
+        isDeleted: old.isDeleted, canReply: old.canReply,
+      );
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteTimelineComment(String postId, String commentId) async {
+    if (AppConfig.useSupabase) {
+      await PlatformServices.deleteTimelineCommentV18(commentId);
+      await loadTimelineComments(postId);
+      await refreshTimelineV14(notify: false);
+      notifyListeners();
+      return;
+    }
+    final rows = timelineComments[postId] ?? <TimelineComment>[];
+    final index = rows.indexWhere((item) => item.id == commentId);
+    if (index >= 0) {
+      final old = rows[index];
+      rows[index] = TimelineComment(
+        id: old.id, postId: old.postId, authorId: old.authorId,
+        authorName: 'کاربر حذف‌شده', text: 'این دیدگاه حذف شده است.',
+        createdAt: old.createdAt, parentCommentId: old.parentCommentId,
+        isDeleted: true, canReply: false,
+      );
+      notifyListeners();
+    }
+  }
+
+  Future<void> editTimelinePost(String postId, String text) async {
+    final clean = text.trim();
+    if (AppConfig.useSupabase) {
+      await PlatformServices.editTimelinePostV18(postId: postId, text: clean);
+      await refreshTimelineV14();
+      return;
+    }
+    final index = timelinePosts.indexWhere((post) => post.id == postId);
+    if (index >= 0) {
+      final old = timelinePosts[index];
+      timelinePosts[index] = TimelinePost(
+        id: old.id, authorId: old.authorId, author: old.author,
+        roleLabel: old.roleLabel, eventTitle: old.eventTitle, text: clean,
+        createdAt: old.createdAt, likes: old.likes, commentsCount: old.commentsCount,
+        sharesCount: old.sharesCount, likedByMe: old.likedByMe,
+        savedByMe: old.savedByMe, media: old.media,
+      );
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteTimelinePost(String postId) async {
+    if (AppConfig.useSupabase) {
+      await PlatformServices.deleteTimelinePostV18(postId);
+      await refreshTimelineV14();
+    } else {
+      timelinePosts.removeWhere((post) => post.id == postId);
+    }
+    timelineComments.remove(postId);
+    notifyListeners();
   }
 
   Future<void> shareTimelinePost(String postId) async {
@@ -1594,20 +2251,20 @@ class AppState extends ChangeNotifier {
     List<SelectedMedia> media = const [],
   }) async {
     if (AppConfig.useSupabase) {
+      final uploadedMedia = <MediaAttachment>[];
+      for (final item in media) {
+        uploadedMedia.add(
+          await MediaService.uploadValidated(item, scope: 'story'),
+        );
+      }
       final storyId = await PlatformServices.createStoryV12(
         title: title,
         subtitle: subtitle,
         ownerName: profile?.name ?? role.label,
         ownerRole: role.key,
+        mediaIds: uploadedMedia.map((item) => item.id).toList(growable: false),
       );
-      if (storyId == null) return;
-      for (var i = 0; i < media.length; i++) {
-        final uploaded = await MediaService.uploadValidated(
-          media[i],
-          scope: 'story',
-        );
-        await PlatformServices.attachMediaToStoryV12(storyId, uploaded.id, i);
-      }
+      if (storyId == null) throw StateError('STORY_CREATE_FAILED');
       await refreshSocialV12();
       return;
     }
@@ -1629,6 +2286,16 @@ class AppState extends ChangeNotifier {
       ),
     );
     notifyListeners();
+  }
+
+  Future<void> deleteMyStory(String storyId) async {
+    if (AppConfig.useSupabase) {
+      await PlatformServices.deleteMyStoryV18(storyId);
+      await refreshSocialV12();
+    } else {
+      stories.removeWhere((story) => story.id == storyId && story.ownerId == 'demo-me');
+      notifyListeners();
+    }
   }
 
   Future<void> createCommunity({
@@ -1656,6 +2323,8 @@ class AppState extends ChangeNotifier {
         owner: profile?.name ?? 'کاربر پاتوق',
         members: 1,
         joined: true,
+        canPost: true,
+        memberRole: 'owner',
       ),
     );
     notifyListeners();
@@ -1672,8 +2341,14 @@ class AppState extends ChangeNotifier {
     );
     if (index == -1) return;
     final current = communities[index];
+    if (current.memberRole == 'owner') {
+      throw StateError('مالک گروه/کانال نمی‌تواند با ترک عضویت خارج شود.');
+    }
     communities[index] = current.copyWith(
       joined: !current.joined,
+      canPost: current.type == CommunityType.group ? !current.joined : false,
+      memberRole: current.joined ? null : 'member',
+      clearMemberRole: current.joined,
       members: current.joined
           ? (current.members - 1).clamp(0, 1000000)
           : current.members + 1,
@@ -1727,6 +2402,9 @@ class AppState extends ChangeNotifier {
     required String audience,
     bool sponsored = false,
     String? imageUrl,
+    String actionLabel = 'مشاهده',
+    String actionTarget = 'events',
+    int priority = 0,
   }) async {
     final remoteId = await PlatformServices.saveBannerV13(
       title: title,
@@ -1735,6 +2413,9 @@ class AppState extends ChangeNotifier {
       audience: audience,
       sponsored: sponsored,
       imageUrl: imageUrl,
+      actionLabel: actionLabel,
+      actionTarget: actionTarget,
+      priority: priority,
     );
     banners.insert(
       0,
@@ -1744,11 +2425,60 @@ class AppState extends ChangeNotifier {
         subtitle: subtitle,
         placement: placement,
         audience: audience,
-        actionLabel: 'مشاهده',
+        actionLabel: actionLabel,
+        actionTarget: actionTarget,
         sponsored: sponsored,
-        imageUrl: imageUrl?.trim().isEmpty == true ? null : imageUrl?.trim(),
+        imageAsset: _bannerAssetPathV27(imageUrl),
+        imageUrl: _bannerRemoteUrlV27(imageUrl),
       ),
     );
+    notifyListeners();
+  }
+
+  void upsertLocalBannerV27(BannerItem item) {
+    final index = banners.indexWhere((banner) => banner.id == item.id);
+    if (index >= 0) {
+      banners[index] = item;
+    } else {
+      banners.insert(0, item);
+    }
+    notifyListeners();
+  }
+
+  void removeLocalBannerV27(String id) {
+    banners.removeWhere((banner) => banner.id == id);
+    notifyListeners();
+  }
+
+  Future<void> refreshBannersV27() async {
+    if (!AppConfig.useSupabase) return;
+    final rows = await PlatformServices.fetchBannersV13();
+    final parsed = <BannerItem>[];
+    for (final row in rows) {
+      final placements = (row['banner_placements'] as List?) ?? const [];
+      final audienceRules = Map<String, dynamic>.from(
+        (row['audience_rules'] as Map?) ?? const <String, dynamic>{},
+      );
+      for (final rawPlacement in placements) {
+        final placement = Map<String, dynamic>.from(rawPlacement as Map);
+        parsed.add(BannerItem(
+          id: '${row['id']}',
+          title: (row['title'] as String?) ?? 'پاتوق',
+          subtitle: (row['subtitle'] as String?) ?? '',
+          placement: (placement['placement'] as String?) ?? 'home',
+          audience: (audienceRules['label'] as String?) ?? 'همه کاربران',
+          actionLabel: (row['action_label'] as String?) ?? 'مشاهده',
+          actionTarget: (row['action_target'] as String?) ?? 'events',
+          sponsored: (row['sponsored'] as bool?) ?? false,
+          active: (row['active'] as bool?) ?? true,
+          imageAsset: _bannerAssetPathV27(row['media_url']),
+          imageUrl: _bannerRemoteUrlV27(row['media_url']),
+        ));
+      }
+    }
+    banners
+      ..clear()
+      ..addAll(parsed);
     notifyListeners();
   }
 
@@ -1820,7 +2550,30 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> refreshDependentsV17({bool notify = true}) async {
+    if (!AppConfig.useSupabase || !loggedIn) return;
+    final rows = await PlatformServices.fetchMyDependentsV17();
+    dependents
+      ..clear()
+      ..addAll(rows.map((row) => DependentProfile(
+        id: '${row['id']}',
+        name: '${row['name'] ?? ''}',
+        age: (row['age'] as num?)?.toInt() ?? 0,
+        relation: '${row['relation'] ?? 'فرزند'}',
+      )));
+    if (notify) notifyListeners();
+  }
+
   Future<void> addDependent(String name, int age, String relation) async {
+    if (AppConfig.useSupabase) {
+      await PlatformServices.saveMyDependentV17(
+        name: name,
+        age: age,
+        relation: relation,
+      );
+      await refreshDependentsV17();
+      return;
+    }
     dependents.add(
       DependentProfile(
         id: 'dependent-${DateTime.now().microsecondsSinceEpoch}',
@@ -1832,12 +2585,87 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> removeDependent(String dependentId) async {
+    if (AppConfig.useSupabase) {
+      await PlatformServices.deleteMyDependentV17(dependentId);
+    }
+    dependents.removeWhere((dependent) => dependent.id == dependentId);
+    notifyListeners();
+  }
+
+  Future<String> reserveWithDependents(
+    String eventId, {
+    required bool includeSelf,
+    required List<String> dependentIds,
+    bool waitlistOnly = false,
+  }) async {
+    final response = await PlatformServices.reserveEventWithDependentsV17(
+      eventId: eventId,
+      includeSelf: includeSelf,
+      dependentIds: dependentIds,
+      waitlistOnly: waitlistOnly,
+    );
+    final status = '${response['status'] ?? 'reserved'}';
+    if (status == 'waitlist') {
+      waitlistIds.add(eventId);
+      reservedIds.remove(eventId);
+    } else {
+      reservedIds.add(eventId);
+      waitlistIds.remove(eventId);
+    }
+    await _persistSets();
+    notifyListeners();
+    return status;
+  }
+
+  Future<void> refreshEventRequestsV14({bool notify = true}) async {
+    if (!AppConfig.useSupabase || !loggedIn) return;
+    final rows = await PlatformServices.fetchEventRequestsV14();
+    eventRequests
+      ..clear()
+      ..addAll(rows.map((row) {
+        final rawAge = '${row['age_range'] ?? ''}';
+        final ageRange = rawAge.replaceFirst('رده سنی پیشنهادی: ', '');
+        final rawStatus = '${row['status'] ?? 'pending'}';
+        final status = switch (rawStatus) {
+          'pending' => 'در انتظار بررسی',
+          'reviewing' => 'در حال بررسی',
+          'matched' => 'در حال تطبیق با برگزارکننده',
+          'converted' => 'به رویداد تبدیل شد',
+          'rejected' => 'رد شده',
+          _ => rawStatus,
+        };
+        return EventRequestItem(
+          id: '${row['id']}',
+          title: '${row['title'] ?? ''}',
+          city: '${row['city'] ?? ''}',
+          category: '${row['category'] ?? 'سایر'}',
+          ageRange: ageRange,
+          supporters: (row['supporters'] as num?)?.toInt() ?? 0,
+          status: status,
+        );
+      }));
+    if (notify) notifyListeners();
+  }
+
   Future<void> addEventRequest({
     required String title,
     required String city,
     required String category,
     required String ageRange,
   }) async {
+    if (AppConfig.useSupabase) {
+      await PlatformServices.createEventRequestV14(
+        title: title,
+        city: city,
+        category: category,
+        ageRange: ageRange,
+      );
+      await refreshEventRequestsV14(notify: false);
+      notifyListeners();
+      return;
+    }
+
     eventRequests.insert(
       0,
       EventRequestItem(
@@ -1847,13 +2675,19 @@ class AppState extends ChangeNotifier {
         category: category,
         ageRange: ageRange,
         supporters: 1,
-        status: 'در انتظار بررسی ادمین',
+        status: 'در انتظار بررسی',
       ),
     );
     notifyListeners();
   }
 
   Future<void> supportEventRequest(String id) async {
+    if (AppConfig.useSupabase) {
+      await PlatformServices.supportEventRequestV14(id);
+      await refreshEventRequestsV14(notify: false);
+      notifyListeners();
+      return;
+    }
     final index = eventRequests.indexWhere((item) => item.id == id);
     if (index == -1) return;
     final current = eventRequests[index];
@@ -1898,7 +2732,7 @@ class AppState extends ChangeNotifier {
     return 0;
   }
 
-  int popularityForEvent(String eventId) => eventPopularity[eventId] ?? 75;
+  int? popularityForEvent(String eventId) => eventPopularity[eventId];
 
   Future<void> addEventComment(String eventId, String text) async {
     eventComments.insert(
@@ -1965,8 +2799,16 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> payAndReserve(String eventId) async {
-    paidIds.add(eventId);
+    if (AppConfig.useSupabase) {
+      // A verified payment callback has already finalized the reservation on
+      // the server. Calling reserve_event here would reject paid events and
+      // could leave the participant's local booking state stale.
+      await _syncReservationsFromRemote();
+      notifyListeners();
+      return;
+    }
     final status = await PlatformServices.reserveEvent(eventId);
+    paidIds.add(eventId);
     if (status == 'waitlist') {
       waitlistIds.add(eventId);
       reservedIds.remove(eventId);
@@ -1983,7 +2825,7 @@ class AppState extends ChangeNotifier {
       eventId,
       waitlistOnly: true,
     );
-    if (status == 'reserved') {
+    if (status == 'reserved' || status == 'confirmed') {
       reservedIds.add(eventId);
       waitlistIds.remove(eventId);
     } else {
@@ -1994,22 +2836,25 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> cancelReservation(String eventId) async {
+    // Do not change local state until the server confirms cancellation.
+    await PlatformServices.cancelReservation(eventId);
     reservedIds.remove(eventId);
     waitlistIds.remove(eventId);
     paidIds.remove(eventId);
-    await PlatformServices.cancelReservation(eventId);
     await _persistSets();
     notifyListeners();
   }
 
   Future<void> toggleFavorite(String eventId) async {
     final becomingFavorite = !favoriteIds.contains(eventId);
+    // Persist remotely first; a failed request must not leave a false local
+    // favorite state that looks successful until the next refresh.
+    await PlatformServices.setFavorite(eventId, becomingFavorite);
     if (becomingFavorite) {
       favoriteIds.add(eventId);
     } else {
       favoriteIds.remove(eventId);
     }
-    await PlatformServices.setFavorite(eventId, becomingFavorite);
     await _persistSets();
     notifyListeners();
   }
@@ -2020,19 +2865,18 @@ class AppState extends ChangeNotifier {
     List<SelectedMedia> media = const [],
   }) async {
     if (AppConfig.useSupabase) {
-      final messageId = await PlatformServices.sendMessageV12(roomId, text);
-      if (messageId == null) return;
-      for (var i = 0; i < media.length; i++) {
-        final uploaded = await MediaService.uploadValidated(
-          media[i],
-          scope: 'community',
-        );
-        await PlatformServices.attachMediaToMessageV12(
-          messageId,
-          uploaded.id,
-          i,
+      final uploadedMedia = <MediaAttachment>[];
+      for (final item in media) {
+        uploadedMedia.add(
+          await MediaService.uploadValidated(item, scope: 'community'),
         );
       }
+      final messageId = await PlatformServices.sendMessageV12(
+        roomId,
+        text,
+        mediaIds: uploadedMedia.map((item) => item.id).toList(growable: false),
+      );
+      if (messageId == null) throw StateError('CHAT_MESSAGE_SEND_FAILED');
       await _refreshChatRoomV12(roomId);
       return;
     }
@@ -2048,6 +2892,39 @@ class AppState extends ChangeNotifier {
     );
     await _persistChats();
     notifyListeners();
+  }
+
+  Future<void> editChatMessage(String roomId, String messageId, String text) async {
+    if (AppConfig.useSupabase) {
+      await PlatformServices.editChatMessageV18(messageId: messageId, text: text);
+      await _refreshChatRoomV12(roomId);
+      return;
+    }
+    final rows = chats[roomId] ?? <ChatMessage>[];
+    final index = rows.indexWhere((item) => item.id == messageId);
+    if (index >= 0) {
+      final old = rows[index];
+      rows[index] = ChatMessage(id: old.id, userId: old.userId, text: text,
+        mine: old.mine, time: old.time, media: old.media, editedAt: DateTime.now().toIso8601String());
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteChatMessage(String roomId, String messageId) async {
+    if (AppConfig.useSupabase) {
+      await PlatformServices.deleteChatMessageV18(messageId);
+      await _refreshChatRoomV12(roomId);
+      return;
+    }
+    final rows = chats[roomId] ?? <ChatMessage>[];
+    final index = rows.indexWhere((item) => item.id == messageId);
+    if (index >= 0) {
+      final old = rows[index];
+      rows[index] = ChatMessage(id: old.id, userId: old.userId,
+        text: 'این پیام حذف شده است.', mine: old.mine, time: old.time,
+        isDeleted: true);
+      notifyListeners();
+    }
   }
 
   Future<void> _refreshChatRoomV12(String roomId) async {
@@ -2067,6 +2944,8 @@ class AppState extends ChangeNotifier {
           mine: '${row['user_id']}' == userId,
           time: time,
           media: await MediaService.hydrate(row['media'] as List?),
+          isDeleted: row['is_deleted'] == true,
+          editedAt: row['edited_at']?.toString(),
         ),
       );
     }
@@ -2090,6 +2969,7 @@ class AppState extends ChangeNotifier {
   }
 
   List<ChatMessage> roomMessages(String roomId) {
+    if (AppConfig.useSupabase) return chats[roomId] ?? const <ChatMessage>[];
     return chats.putIfAbsent(
       roomId,
       () => const [
@@ -2112,33 +2992,92 @@ class AppState extends ChangeNotifier {
 
   Future<void> blockUser(String userId) async {
     await PlatformServices.blockUserV12(userId);
-    if (AppConfig.useSupabase) await refreshSocialV12();
+    if (AppConfig.useSupabase) {
+      await refreshSocialV12();
+      for (final roomId in List<String>.from(chats.keys)) {
+        final rows = chats[roomId];
+        if (rows != null) {
+          if (roomId.startsWith('dm:') && rows.any((message) => message.userId == userId)) {
+            chats.remove(roomId);
+            continue;
+          }
+          rows.removeWhere((message) => message.userId == userId);
+        }
+        try { await _refreshChatRoomV12(roomId); } catch (_) {}
+      }
+      notifyListeners();
+    }
+  }
+
+  Future<void> unblockUser(String userId) async {
+    await PlatformServices.unblockUserV20(userId);
+    if (AppConfig.useSupabase) {
+      await refreshSocialV12();
+      for (final roomId in List<String>.from(chats.keys)) {
+        try { await _refreshChatRoomV12(roomId); } catch (_) {}
+      }
+    }
   }
 
   /// Count transparent textual overlaps; this is not a compatibility percentage.
   int matchScore(List<String> eventTags) {
-    final userTags = <String>{
-      ...(profile?.interests ?? const <String>[]),
-      ...(profile?.personalityTags ?? const <String>[]),
-    }.map((value) => value.trim().toLowerCase()).where((value) => value.isNotEmpty).toSet();
+    final userTags =
+        <String>{
+              ...(profile?.interests ?? const <String>[]),
+              ...(profile?.personalityTags ?? const <String>[]),
+            }
+            .map((value) => value.trim().toLowerCase())
+            .where((value) => value.isNotEmpty)
+            .toSet();
     final normalizedEventTags = eventTags
         .map((value) => value.trim().toLowerCase())
         .where((value) => value.isNotEmpty)
         .toSet();
     if (userTags.isEmpty || normalizedEventTags.isEmpty) return 0;
-    return normalizedEventTags.where((eventTag) => userTags.any((userTag) =>
-      userTag == eventTag || userTag.contains(eventTag) || eventTag.contains(userTag),
-    )).length;
+    return normalizedEventTags
+        .where(
+          (eventTag) => userTags.any(
+            (userTag) =>
+                userTag == eventTag ||
+                userTag.contains(eventTag) ||
+                eventTag.contains(userTag),
+          ),
+        )
+        .length;
   }
 
   Future<void> setEventPolicy(EventAudiencePolicy policy) async {
+    if (AppConfig.useSupabase) {
+      await PlatformServices.saveEventPolicyV14(
+        eventId: policy.eventId,
+        policy: {
+          'geographic_level': policy.geographicLevel,
+          'geographic_label': policy.geographicLabel,
+          'min_age': policy.minAge,
+          'max_age': policy.maxAge,
+          'gender_policy': policy.genderPolicy,
+          'attendance_mode': policy.attendanceMode,
+          'sponsored': policy.sponsored,
+          'sponsor_name': policy.sponsorName,
+          'no_show_penalty': policy.noShowPenalty,
+        },
+      );
+    } else if (AppConfig.useSupabase) {
+      throw StateError('EVENT_POLICY_BACKEND_NOT_CONFIGURED');
+    }
     eventPolicies[policy.eventId] = policy;
     notifyListeners();
   }
 
   Future<void> createEvent(PatoghEvent event) async {
     await PlatformServices.createEvent(event);
-    events.insert(0, event);
+    if (!AppConfig.useSupabase) {
+      events.insert(0, event);
+    } else {
+      // Draft/submitted events are operational records, not public catalogue
+      // entries. They appear in the owner's role dashboard until approved.
+      events.removeWhere((item) => item.id == event.id);
+    }
     notifyListeners();
   }
 
@@ -2215,9 +3154,8 @@ class AppState extends ChangeNotifier {
         final decoded = jsonDecode(postsRaw) as List;
         final stored = decoded
             .map(
-              (item) => TimelinePost.fromJson(
-                Map<String, dynamic>.from(item as Map),
-              ),
+              (item) =>
+                  TimelinePost.fromJson(Map<String, dynamic>.from(item as Map)),
             )
             .toList();
         timelinePosts

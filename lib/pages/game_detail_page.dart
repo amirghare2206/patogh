@@ -10,11 +10,7 @@ class GameDetailPage extends StatefulWidget {
   final String title;
   final IconData icon;
 
-  const GameDetailPage({
-    super.key,
-    required this.title,
-    required this.icon,
-  });
+  const GameDetailPage({super.key, required this.title, required this.icon});
 
   @override
   State<GameDetailPage> createState() => _GameDetailPageState();
@@ -29,14 +25,15 @@ class _GameDetailPageState extends State<GameDetailPage> {
   String? _roomsError;
 
   String get _gameType => switch (widget.title) {
-        'شطرنج آنلاین' => 'chess',
-        'دوز' => 'tic_tac_toe',
-        'مار و پله' => 'snakes_ladders',
-        'تخته نرد' => 'backgammon',
-        _ => 'tic_tac_toe',
-      };
+    'شطرنج آنلاین' => 'chess',
+    'دوز' => 'tic_tac_toe',
+    'مار و پله' => 'snakes_ladders',
+    'تخته نرد' => 'backgammon',
+    _ => 'tic_tac_toe',
+  };
 
   int get _maxPlayers => _gameType == 'snakes_ladders' ? 4 : 2;
+  bool get _engineReady => !{'chess','backgammon'}.contains(_gameType) || (AppConfig.useSupabase && AppConfig.isStaging && AppConfig.batch4ServicesEnabled);
 
   @override
   void initState() {
@@ -46,7 +43,13 @@ class _GameDetailPageState extends State<GameDetailPage> {
   }
 
   void _onSharedStateChanged() {
-    if (AppConfig.useSupabase && !_loadingRooms) {
+    if (AppConfig.useSupabase &&
+        !_loadingRooms &&
+        appState.lastRealtimeTables.any(const <String>{
+          'game_rooms',
+          'game_room_players',
+          'game_room_states',
+        }.contains)) {
       _refreshRooms(showLoading: false);
     }
   }
@@ -66,7 +69,9 @@ class _GameDetailPageState extends State<GameDetailPage> {
     }
     if (showLoading && mounted) setState(() => _loadingRooms = true);
     try {
-      final rows = await PlatformServices.fetchGameRoomsV14(gameType: _gameType);
+      final rows = await PlatformServices.fetchGameRoomsV14(
+        gameType: _gameType,
+      );
       if (!mounted) return;
       setState(() {
         _rooms = rows.map(_GameRoom.fromMap).toList();
@@ -113,7 +118,9 @@ class _GameDetailPageState extends State<GameDetailPage> {
             if (_loadingRooms) const LinearProgressIndicator(minHeight: 2),
             if (_roomsError != null) _roomMessage(_roomsError!, error: true),
             if (!_loadingRooms && _rooms.isEmpty && _roomsError == null)
-              _roomMessage('اتاق عمومی فعالی نیست. می‌توانی اتاق بسازی و کدش را برای دوستت بفرستی.'),
+              _roomMessage(
+                'اتاق عمومی فعالی نیست. می‌توانی اتاق بسازی و کدش را برای دوستت بفرستی.',
+              ),
             ..._rooms.map(
               (room) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -121,7 +128,9 @@ class _GameDetailPageState extends State<GameDetailPage> {
               ),
             ),
             const SizedBox(height: 10),
-            _roomMessage('ساخت و عضویت اتاق روی سرور مشترک ثبت می‌شود؛ موتور قوانین و اجرای نوبت‌های بازی هنوز تکمیل نشده است.'),
+            _roomMessage(
+              'اتاق و وضعیت بازی روی سرور مشترک نگهداری می‌شود؛ حرکت‌ها و قوانین در سمت سرور اعتبارسنجی می‌شوند.',
+            ),
           ],
         ),
       ),
@@ -151,11 +160,7 @@ class _GameDetailPageState extends State<GameDetailPage> {
               color: Colors.white.withAlpha(35),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              widget.icon,
-              color: Colors.white,
-              size: 42,
-            ),
+            child: Icon(widget.icon, color: Colors.white, size: 42),
           ),
           const SizedBox(height: 14),
           Text(
@@ -181,20 +186,11 @@ class _GameDetailPageState extends State<GameDetailPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _heroBadge(
-                Icons.sync_rounded,
-                'اتاق مشترک',
-              ),
+              _heroBadge(Icons.sync_rounded, 'اتاق مشترک'),
               const SizedBox(width: 8),
-              _heroBadge(
-                Icons.people_alt_rounded,
-                'دعوت دوستان',
-              ),
+              _heroBadge(Icons.people_alt_rounded, 'دعوت دوستان'),
               const SizedBox(width: 8),
-              _heroBadge(
-                Icons.rule_rounded,
-                'قوانین در حال تکمیل',
-              ),
+              _heroBadge(Icons.rule_rounded, 'قوانین سروری'),
             ],
           ),
         ],
@@ -204,10 +200,7 @@ class _GameDetailPageState extends State<GameDetailPage> {
 
   Widget _heroBadge(IconData icon, String text) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: Colors.white.withAlpha(28),
         borderRadius: BorderRadius.circular(16),
@@ -215,17 +208,13 @@ class _GameDetailPageState extends State<GameDetailPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            color: Colors.white,
-            size: 14,
-          ),
+          Icon(icon, color: Colors.white, size: 14),
           const SizedBox(width: 5),
           Text(
             text,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 9.5,
+              fontSize: 10,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -240,10 +229,7 @@ class _GameDetailPageState extends State<GameDetailPage> {
       children: [
         const Text(
           'چطور می‌خوای بازی کنی؟',
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w900,
-          ),
+          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 12),
         Row(
@@ -276,14 +262,10 @@ class _GameDetailPageState extends State<GameDetailPage> {
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                  ),
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.flash_on_rounded),
-          label: Text(
-            _searching ? 'در حال پیدا کردن حریف...' : 'بازی سریع',
-          ),
+          label: Text(_searching ? 'در حال پیدا کردن حریف...' : 'بازی سریع'),
         ),
       ],
     );
@@ -304,9 +286,7 @@ class _GameDetailPageState extends State<GameDetailPage> {
         decoration: BoxDecoration(
           color: color.withAlpha(24),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: color.withAlpha(95),
-          ),
+          border: Border.all(color: color.withAlpha(95)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,28 +298,19 @@ class _GameDetailPageState extends State<GameDetailPage> {
                 color: color.withAlpha(38),
                 borderRadius: BorderRadius.circular(15),
               ),
-              child: Icon(
-                icon,
-                color: color,
-              ),
+              child: Icon(icon, color: color),
             ),
             const SizedBox(height: 14),
             Text(
               title,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w900,
-              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 3),
             Text(
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: PatoghTheme.muted,
-                fontSize: 9.5,
-              ),
+              style: const TextStyle(color: PatoghTheme.muted, fontSize: 9.5),
             ),
           ],
         ),
@@ -366,9 +337,18 @@ class _GameDetailPageState extends State<GameDetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('اتاق‌های مشترک', style: TextStyle(fontWeight: FontWeight.w900)),
+                const Text(
+                  'اتاق‌های مشترک',
+                  style: TextStyle(fontWeight: FontWeight.w900),
+                ),
                 const SizedBox(height: 3),
-                Text('${_rooms.length} اتاق عمومی برای این بازی', style: const TextStyle(color: PatoghTheme.muted, fontSize: 10)),
+                Text(
+                  '${_rooms.length} اتاق عمومی برای این بازی',
+                  style: const TextStyle(
+                    color: PatoghTheme.muted,
+                    fontSize: 10,
+                  ),
+                ),
               ],
             ),
           ),
@@ -389,7 +369,9 @@ class _GameDetailPageState extends State<GameDetailPage> {
       decoration: BoxDecoration(
         color: PatoghTheme.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: error ? Colors.redAccent.withAlpha(120) : PatoghTheme.surface2),
+        border: Border.all(
+          color: error ? const Color(0xFFEABBCB).withAlpha(120) : PatoghTheme.surface2,
+        ),
       ),
       child: Text(text, style: const TextStyle(fontSize: 11, height: 1.65)),
     );
@@ -398,7 +380,12 @@ class _GameDetailPageState extends State<GameDetailPage> {
   Widget _roomsHeader() {
     return Row(
       children: [
-        const Expanded(child: Text('اتاق‌های عمومی از سرور', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
+        const Expanded(
+          child: Text(
+            'اتاق‌های عمومی از سرور',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+          ),
+        ),
         IconButton(
           tooltip: 'به‌روزرسانی',
           onPressed: _loadingRooms ? null : () => _refreshRooms(),
@@ -408,224 +395,241 @@ class _GameDetailPageState extends State<GameDetailPage> {
     );
   }
 
-Widget _roomCard(
-  BuildContext context,
-  _GameRoom room,
-) {
-  final isFull = room.players >= room.maxPlayers;
+  Widget _roomCard(BuildContext context, _GameRoom room) {
+    final isFull = room.players >= room.maxPlayers;
 
-  return Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: PatoghTheme.surface,
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(
-        color: PatoghTheme.surface2,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: PatoghTheme.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: PatoghTheme.surface2),
       ),
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: PatoghTheme.orange.withAlpha(25),
-            borderRadius: BorderRadius.circular(17),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: PatoghTheme.orange.withAlpha(25),
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: Icon(widget.icon, color: PatoghTheme.orange),
           ),
-          child: Icon(
-            widget.icon,
-            color: PatoghTheme.orange,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'اتاق ${room.host}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w900,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'اتاق ${room.host}',
+                  style: const TextStyle(fontWeight: FontWeight.w900),
                 ),
-              ),
-              const SizedBox(height: 5),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.people_alt_rounded,
-                    size: 14,
-                    color: PatoghTheme.muted,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${room.players}/${room.maxPlayers} بازیکن • کد ${room.code}',
-                    style: const TextStyle(
-                      color: PatoghTheme.muted,
-                      fontSize: 10,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  if (room.isPrivate)
+                const SizedBox(height: 5),
+                Row(
+                  children: [
                     const Icon(
-                      Icons.lock_rounded,
+                      Icons.people_alt_rounded,
                       size: 14,
                       color: PatoghTheme.muted,
                     ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 4),
+                    Text(
+                      '${room.players}/${room.maxPlayers} بازیکن • کد ${room.code}',
+                      style: const TextStyle(
+                        color: PatoghTheme.muted,
+                        fontSize: 10,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    if (room.isPrivate)
+                      const Icon(
+                        Icons.lock_rounded,
+                        size: 14,
+                        color: PatoghTheme.muted,
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        FilledButton.tonal(
-          onPressed: isFull ? null : () => _joinRoom(context, room),
-          child: Text(
-            isFull ? 'پر' : 'ورود',
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-Future<void> _createRoom(BuildContext context) async {
-  if (!AppConfig.useSupabase) {
-    _snack(context, 'برای ساخت اتاق مشترک، نسخه Staging و اتصال سرور لازم است.');
-    return;
-  }
-  try {
-    final room = await PlatformServices.createGameRoomV14(
-      gameType: _gameType,
-      maxPlayers: _maxPlayers,
-      isPrivate: false,
-    );
-    await _refreshRooms();
-    if (!context.mounted) return;
-    final code = '${room['room_code']}';
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('اتاق مشترک ساخته شد'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('این کد را برای دوستت بفرست تا به اتاق بپیوندد.'),
-            const SizedBox(height: 14),
-            SelectableText(code, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 4)),
-            const SizedBox(height: 12),
-            Text(_gameType == 'tic_tac_toe' || _gameType == 'snakes_ladders' ? 'اتاق و نوبت‌های این بازی در Staging ذخیره می‌شوند.' : 'اتاق ساخته می‌شود، اما موتور قوانین این بازی هنوز در دسترس نیست.', style: const TextStyle(fontSize: 11, height: 1.6)),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('بستن')),
-          FilledButton.icon(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: code));
-              if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-              if (context.mounted) _snack(context, 'کد اتاق کپی شد.');
-            },
-            icon: const Icon(Icons.copy_rounded),
-            label: const Text('کپی کد'),
+          FilledButton.tonal(
+            onPressed: isFull ? null : () => _joinRoom(context, room),
+            child: Text(isFull ? 'پر' : 'ورود'),
           ),
         ],
       ),
     );
-    if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => GameRoomPlayPage(
-          roomCode: code,
-          title: widget.title,
-          icon: widget.icon,
-        ),
-      ),
-    );
-  } catch (error) {
-    if (context.mounted) _snack(context, 'ساخت اتاق انجام نشد: $error');
   }
-}
 
-void _showJoinRoomDialog(BuildContext context) {
-  _roomCodeController.clear();
-  showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('ورود به اتاق'),
-      content: TextField(
-        controller: _roomCodeController,
-        keyboardType: TextInputType.number,
-        maxLength: 6,
-        decoration: const InputDecoration(labelText: 'کد ۶ رقمی اتاق', prefixIcon: Icon(Icons.key_rounded)),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('انصراف')),
-        FilledButton(
-          onPressed: () async {
-            final code = _roomCodeController.text.trim();
-            if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-              _snack(context, 'کد اتاق باید ۶ رقم باشد.');
-              return;
-            }
-            Navigator.of(dialogContext).pop();
-            await _joinRoomByCode(context, code);
-          },
-          child: const Text('ورود'),
-        ),
-      ],
-    ),
-  );
-}
-
-Future<void> _joinRoom(BuildContext context, _GameRoom room) =>
-    _joinRoomByCode(context, room.code);
-
-Future<void> _joinRoomByCode(BuildContext context, String code) async {
-  if (!AppConfig.useSupabase) {
-    _snack(context, 'برای ورود به اتاق مشترک، نسخه Staging لازم است.');
-    return;
-  }
-  try {
-    final room = await PlatformServices.joinGameRoomV14(code);
-    await _refreshRooms();
-    if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => GameRoomPlayPage(
-          roomCode: code,
-          title: widget.title,
-          icon: widget.icon,
-          gameType: '${room['game_type'] ?? _gameType}',
-        ),
-      ),
-    );
-  } catch (error) {
-    if (context.mounted) _snack(context, 'ورود به اتاق انجام نشد: $error');
-  }
-}
-
-Future<void> _quickMatch(BuildContext context) async {
-  setState(() => _searching = true);
-  try {
-    final rooms = await PlatformServices.fetchGameRoomsV14(gameType: _gameType);
-    if (!context.mounted) return;
-    if (rooms.isEmpty) {
-      _snack(context, 'اتاق عمومی آزادی پیدا نشد؛ می‌توانی یک اتاق بسازی.');
+  Future<void> _createRoom(BuildContext context) async {
+    if (!_engineReady) { _snack(context, 'موتور این بازی تا پایان Migration و آزمون Staging فعال نمی‌شود.'); return; }
+    if (!AppConfig.useSupabase) {
+      _snack(
+        context,
+        'برای ساخت اتاق مشترک، نسخه Staging و اتصال سرور لازم است.',
+      );
       return;
     }
-    await _joinRoomByCode(context, '${rooms.first['room_code']}');
-  } catch (error) {
-    if (context.mounted) _snack(context, 'جست‌وجوی اتاق انجام نشد: $error');
-  } finally {
-    if (mounted) setState(() => _searching = false);
+    try {
+      final room = await PlatformServices.createGameRoomV14(
+        gameType: _gameType,
+        maxPlayers: _maxPlayers,
+        isPrivate: false,
+      );
+      await _refreshRooms();
+      if (!context.mounted) return;
+      final code = '${room['room_code']}';
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('اتاق مشترک ساخته شد'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('این کد را برای دوستت بفرست تا به اتاق بپیوندد.'),
+              const SizedBox(height: 14),
+              SelectableText(
+                code,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'اتاق و نوبت‌های این بازی در Staging ذخیره و در سمت سرور اعتبارسنجی می‌شوند.',
+                style: const TextStyle(fontSize: 11, height: 1.6),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('بستن'),
+            ),
+            FilledButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: code));
+                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                if (context.mounted) _snack(context, 'کد اتاق کپی شد.');
+              },
+              icon: const Icon(Icons.copy_rounded),
+              label: const Text('کپی کد'),
+            ),
+          ],
+        ),
+      );
+      if (!context.mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => GameRoomPlayPage(
+            roomCode: code,
+            title: widget.title,
+            icon: widget.icon,
+            gameType: _gameType,
+          ),
+        ),
+      );
+    } catch (error) {
+      if (context.mounted) _snack(context, 'ساخت اتاق انجام نشد: $error');
+    }
   }
-}
 
-void _inviteFriend() {
-  _snack(context, 'برای دعوت دوست، یک اتاق بساز و کد ۶ رقمی آن را کپی کن.');
-}
+  void _showJoinRoomDialog(BuildContext context) {
+    _roomCodeController.clear();
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ورود به اتاق'),
+        content: TextField(
+          controller: _roomCodeController,
+          keyboardType: TextInputType.number,
+          maxLength: 6,
+          decoration: const InputDecoration(
+            labelText: 'کد ۶ رقمی اتاق',
+            prefixIcon: Icon(Icons.key_rounded),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final code = _roomCodeController.text.trim();
+              if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+                _snack(context, 'کد اتاق باید ۶ رقم باشد.');
+                return;
+              }
+              Navigator.of(dialogContext).pop();
+              await _joinRoomByCode(context, code);
+            },
+            child: const Text('ورود'),
+          ),
+        ],
+      ),
+    );
+  }
 
-void _snack(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-}
+  Future<void> _joinRoom(BuildContext context, _GameRoom room) =>
+      _joinRoomByCode(context, room.code);
+
+  Future<void> _joinRoomByCode(BuildContext context, String code) async {
+    if (!_engineReady) { _snack(context, 'موتور این بازی تا پایان Migration و آزمون Staging فعال نمی‌شود.'); return; }
+    if (!AppConfig.useSupabase) {
+      _snack(context, 'برای ورود به اتاق مشترک، نسخه Staging لازم است.');
+      return;
+    }
+    try {
+      final room = await PlatformServices.joinGameRoomV14(code);
+      await _refreshRooms();
+      if (!context.mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => GameRoomPlayPage(
+            roomCode: code,
+            title: widget.title,
+            icon: widget.icon,
+            gameType: '${room['game_type'] ?? _gameType}',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (context.mounted) _snack(context, 'ورود به اتاق انجام نشد: $error');
+    }
+  }
+
+  Future<void> _quickMatch(BuildContext context) async {
+    if (!_engineReady) { _snack(context, 'موتور این بازی تا پایان Migration و آزمون Staging فعال نمی‌شود.'); return; }
+    setState(() => _searching = true);
+    try {
+      final rooms = await PlatformServices.fetchGameRoomsV14(
+        gameType: _gameType,
+      );
+      if (!context.mounted) return;
+      if (rooms.isEmpty) {
+        _snack(context, 'اتاق عمومی آزادی پیدا نشد؛ می‌توانی یک اتاق بسازی.');
+        return;
+      }
+      await _joinRoomByCode(context, '${rooms.first['room_code']}');
+    } catch (error) {
+      if (context.mounted) _snack(context, 'جست‌وجوی اتاق انجام نشد: $error');
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
+  void _inviteFriend() {
+    _snack(context, 'برای دعوت دوست، یک اتاق بساز و کد ۶ رقمی آن را کپی کن.');
+  }
+
+  void _snack(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
 }
 
 class _GameRoom {
@@ -646,11 +650,11 @@ class _GameRoom {
   });
 
   factory _GameRoom.fromMap(Map<String, dynamic> map) => _GameRoom(
-        id: '${map['id']}',
-        code: '${map['room_code'] ?? ''}',
-        host: (map['host_name'] as String?) ?? 'کاربر پاتوق',
-        players: (map['players'] as num?)?.toInt() ?? 0,
-        maxPlayers: (map['max_players'] as num?)?.toInt() ?? 2,
-        isPrivate: (map['is_private'] as bool?) ?? false,
-      );
+    id: '${map['id']}',
+    code: '${map['room_code'] ?? ''}',
+    host: (map['host_name'] as String?) ?? 'کاربر پاتوق',
+    players: (map['players'] as num?)?.toInt() ?? 0,
+    maxPlayers: (map['max_players'] as num?)?.toInt() ?? 2,
+    isPrivate: (map['is_private'] as bool?) ?? false,
+  );
 }

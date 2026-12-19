@@ -141,7 +141,7 @@ const events = <PatoghEvent>[
     description: 'یک قرار سبک صبحگاهی برای آشنایی با آدم‌های جدید، گفت‌وگوی راحت و شروع متفاوت روز.',
     participants: ['سارا', 'امیر', 'آتنا'],
     tags: ['صبحانه', 'کافه', 'آشنایی'],
-    gradient: [Color(0xFF486B52), Color(0xFF1B1B1B)],
+    gradient: [Color(0xFF486B52), Color(0xFF20263B)],
     icon: Icons.free_breakfast_rounded,
   ),
   PatoghEvent(

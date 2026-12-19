@@ -72,7 +72,7 @@ class CategoryManagementPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(18),
                   child: SwitchListTile(
                     value: category.isActive,
-                    onChanged: (_) => appState.toggleCategory(category.id),
+                    onChanged: (_) => _toggleCategory(context, category.id),
                     secondary: _categoryLogo(category),
                     title: Text(
                       category.title,
@@ -93,6 +93,17 @@ class CategoryManagementPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _toggleCategory(BuildContext context, String categoryId) async {
+    try {
+      await appState.toggleCategory(categoryId);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تغییر وضعیت سربرگ ذخیره نشد: $error')),
+      );
+    }
   }
 
   Widget _categoryLogo(PatoghCategory category) {
@@ -172,7 +183,7 @@ class CategoryManagementPage extends StatelessWidget {
                             border: Border.all(
                               color: selected
                                   ? selectedColor
-                                  : const Color(0xFF3C426D),
+                                  : const Color(0xFF414A66),
                               width: selected ? 2 : 1,
                             ),
                           ),

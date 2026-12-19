@@ -1,0 +1,37 @@
+=== V27 DESIGN SYSTEM PREFLIGHT ===
+PASS | pubspec YAML parses
+PASS | Noto Arabic font declared
+PASS | Noto font assets present
+PASS | OFL font license included
+PASS | Theme applies bundled font globally
+PASS | Five distinct pastel role accents
+PASS | Role-aware navigation accent
+PASS | Admin navigation compacted to six destinations
+PASS | Role-specific dashboard headers
+PASS | Profile has role identity card
+PASS | Public profile role accents
+PASS | Participant profile pastel identity
+PASS | Category cards use shared theme
+PASS | Admin poster manager is reachable
+PASS | Banner manager has CRUD actions
+PASS | Banner placements localized
+PASS | Banner target dropdown is localized
+PASS | Banner manager can choose bundled artwork
+PASS | Banner editor has live 16:9 preview
+PASS | Admin banner list warns about disabled destinations
+PASS | Admin banner CRUD service methods exist
+PASS | Banner action target persists end-to-end
+PASS | Banner asset URI resolves to bundled image
+PASS | Home filters inactive banners
+PASS | Home filters unavailable service destinations
+PASS | Home poster routes do not whitelist database IDs
+PASS | Legacy unknown banner targets fall back to event discovery
+PASS | Banner placement RLS and seed migration exists
+PASS | Migration removes legacy duplicate placement policies
+PASS | Migration seeds five 16:9 built-in posters
+PASS | Five campaign posters exist
+PASS | All campaign posters are 16:9
+PASS | App icon master is 1024 square
+PASS | Android launcher density variants exist
+PASS | Web PWA icons exist
+RESULT: 35/35

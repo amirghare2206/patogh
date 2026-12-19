@@ -5,6 +5,7 @@ import 'package:patogh/state/app_state.dart';
 import 'package:patogh/theme/patogh_theme.dart';
 import 'package:patogh/services/platform_services.dart';
 import 'package:patogh/widgets/profile_avatar_picker.dart';
+import 'package:patogh/pages/auth/personality_test_page.dart';
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
@@ -124,6 +125,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
             : nameController.text.trim(),
         age: age,
         city: city,
+        province: current != null && current.province.isNotEmpty
+            ? current.province
+            : appState.selectedProvince,
         interests: selectedInterests.toList()..sort(),
         avatarUrl: avatarUrl,
         // Preserve all V14 profile fields while editing basic details.
@@ -274,6 +278,23 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 'انتخاب‌شده: ${selectedInterests.length}',
                 style: const TextStyle(color: PatoghTheme.muted, fontSize: 11),
               ),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: _saving
+                    ? null
+                    : () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => PersonalityTestPage(
+                              interests: appState.profile?.interests ?? const <String>[],
+                              editMode: true,
+                              initialAnswers:
+                                  appState.profile?.personalityAnswers ?? const <String, String>{},
+                            ),
+                          ),
+                        ),
+                icon: const Icon(Icons.psychology_alt_rounded),
+                label: const Text('بازنگری پرسش‌نامه شخصیت و ترجیحات'),
+              ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Container(
@@ -281,7 +302,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   decoration: BoxDecoration(
                     color: const Color(0xFF351D22),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.redAccent.withAlpha(100)),
+                    border: Border.all(color: const Color(0xFFEABBCB).withAlpha(100)),
                   ),
                   child: Text(
                     _error!,

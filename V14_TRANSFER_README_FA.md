@@ -52,3 +52,71 @@
 - `docs/V14_BETA_10_TEST_PLAN_FA.md`: سناریوهای تست ۱۰ نفره، نقش‌ها و معیار Pass/Fail.
 - `docs/V14_ACCEPTANCE_MATRIX_FA.md`: تفکیک پیاده‌سازی سورس از قابلیت تست‌شده و تأییدشده.
 - `V14_INTEGRATED_PROGRESS_FA.md`: خلاصه وضعیت و محدودیت‌های تأیید.
+
+
+## Batch 3 — Clubs, Conferences, Sponsorship and Enterprise
+
+The Batch 3 candidate adds the Staging-only migrations:
+- `20261214180000_v14_clubs_conferences.sql`
+- `20261214190000_v14_sponsorship_enterprise.sql`
+
+See `BATCH3_README_FA.md` and `docs/DEPLOYMENT_GUIDE_BATCH3_FA.md`. Keep `PATOGH_V14_BATCH3_SERVICES_ENABLED` false until both migrations and the five-role Staging matrix pass. Paid club/conference tickets, invoice payment, B2E checkout redemption, sponsor transfer and QR image scanning remain out of scope for this tranche.
+
+
+## Batch 4 — Discovery, Assistant, Chess and Backgammon
+
+The next candidate tranche adds:
+- `20261214200000_v14_discovery_assistant.sql`
+- `20261214210000_v14_chess_backgammon_engines.sql`
+- authenticated Edge Function `patogh-assistant`
+
+Read `BATCH4_README_FA.md` and `docs/DEPLOYMENT_GUIDE_BATCH4_FA.md`. Both client and server Batch 4 feature flags default to false. Enable only on Staging after reviewing the SQL and running the acceptance matrix. No production migration or deployment was performed. Flutter Build, PostgreSQL runtime and five-role Staging tests remain required.
+
+
+## آخرین تحویل — مراحل ۹ و ۱۰ (۱۵ دسامبر ۲۰۲۶)
+
+- Migration جدید Realtime/مجوزها: `20261215090000_v14_cross_role_realtime_and_permissions.sql`.
+- ساختار نقش قبلی حفظ شده است: coordinator و leader در یک پرونده/مجوز حرفه‌ای؛ agency دسته organizer.
+- وضعیت، QA و چک‌لیست: `docs/V14_PHASE9_10_DELIVERY_STATUS_FA.md`، `docs/QA_RESULTS_PHASE9_10_FA.md`، `docs/PHASE9_10_STAGING_CHECKLIST_FA.md`.
+- این بسته هنوز کاندید Staging است؛ Build، Migration و تست واقعی پنج حساب Staging باید اجرا شوند.
+
+
+## Patch ممیزی شرکت‌کننده و برگزارکننده — ۱۵ دسامبر ۲۰۲۶
+
+پس از Batch 4 و مراحل ۹/۱۰، دو ممیزی نقش‌محور به سورس اضافه شده‌اند:
+
+- شرکت‌کننده: `20261215110000_v14_participant_access_and_engagement.sql` و `docs/PARTICIPANT_ROLE_AUDIT_V14_FA.md`.
+- برگزارکننده: `20261215130000_v14_organizer_workflow_hardening.sql` و `docs/V14_ORGANIZER_AUDIT_REPAIR_FA.md`.
+- ترتیب Migration: Patch شرکت‌کننده، سپس Patch برگزارکننده.
+- کنترل‌های اختصاصی: `preflight_v14_participant.py` (39/39) و `preflight_v14_organizer.py` (45/45).
+- ساخت رویداد/همایش برگزارکننده اتمیک است؛ موجودیت provider پس از تأیید نقش همگام می‌شود؛ تخصیص coordinator/leader، اصلاح و ارسال مجدد رویداد ردشده و کنترل check-in تکمیل شده‌اند.
+- انتشار عمومی اکنون به گیت Staging جدید `PATOGH_ORGANIZER_STAGING_VERIFIED=true` نیز وابسته است.
+
+هیچ‌یک از این Patchها روی Production اجرا نشده‌اند. Flutter Build، Migrationها و آزمون‌های واقعی PostgreSQL/Supabase و چندحسابی باید در Staging انجام شوند.
+
+
+## ممیزی تعامل چهار نقش — Cross-Role Integration R6 (۱۵ دسامبر ۲۰۲۶)
+
+پس از ممیزی جداگانه شرکت‌کننده، برگزارکننده، میزبان و هماهنگ‌کننده/لیدر، ممیزی اتصال بین چهار نقش انجام شد.
+
+Migration تکمیلی:
+- `backend/supabase/migrations/20261215200000_v14_cross_role_integration_hardening.sql`
+
+اصلاحات:
+- مجوز ستونی امن برای `venue_id` و `venue_space_id` در فید عمومی؛
+- تطبیق مجوز انتشار رویداد میزبان با دکمه پنل؛
+- دسترسی نشانی دقیق برای مدیر اجرایی/هماهنگ‌کننده تخصیص‌یافته، نه مسئول کنترل ورود؛
+- همسان‌سازی فیلترهای عمومی کارت مکان و منوی میزبان با فید عمومی رویداد.
+
+گزارش و آزمون:
+- `docs/V14_CROSS_ROLE_INTEGRATION_AUDIT_FA.md`
+- `docs/V14_CROSS_ROLE_STAGING_TEST_PLAN_FA.md`
+- `tool/preflight_v14_cross_role.py`
+
+نتایج ایستای سورس: شرکت‌کننده 40/40، برگزارکننده 45/45، میزبان 51/51، هماهنگ‌کننده 19/19، تعامل چهار نقش 21/21، فازهای 9/10 برابر 137/137، آمادگی بازار 30/30 و معماری میزبان چندمکانی 52/52.
+
+**خلأ باقی‌مانده:** برگزارکننده هنوز گردش‌کار درخواست و رزرو مکان متعلق به میزبان مستقل را ندارد. اتصال دو حساب مستقل برگزارکننده و میزبان به یک رویداد، نیازمند درخواست، تأیید میزبان، کنترل تداخل زمان و اعلان دوطرفه است. این مسیر نباید با قبول مستقیم `venue_id` از کلاینت دور زده شود.
+
+گیت انتشار عمومی جدید `PATOGH_CROSS_ROLE_STAGING_VERIFIED=true` است و فقط پس از پذیرش واقعی چندحسابی Staging باید تنظیم شود.
+
+این R6 کاندید Staging است. Build Flutter، اجرای PostgreSQL، RLS/RPC واقعی، تست چهار حساب و Realtime چنددستگاهی در این محیط انجام نشده‌اند. Migration فقط پس از Backup و پس از Migrationهای تا R5 روی Staging اجرا شود؛ Production دست‌نخورده بماند.

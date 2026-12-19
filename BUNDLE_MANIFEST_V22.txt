@@ -1,0 +1,23 @@
+PATOGH V22 ADMIN OPERATIONS BUNDLE
+Base: PATOGH_V21_ADMIN_COMMAND_CENTER_20261216
+Migration added: backend/supabase/migrations/20261216200000_v22_admin_operations_and_health.sql
+V22 scope:
+- Persian RTL admin command center; Jalali date and Persian digits in the main admin dashboard.
+- V22 server-backed admin overview with active admin and event-manager counts.
+- Guarded audited feature control for the existing batch4 flag only; requires server-side Staging environment marker; production-safe default; no direct client table write grants.
+- Database dependency diagnostics, Realtime publication coverage and Push queue visibility.
+- Honest external runtime limitation; Edge Function/FCM/Scheduler health is not claimed without an independent health endpoint.
+- Persian status labels across admin approvals, Golrizon, pricing and calendar-source modules.
+- V22 staging runbook, read-only SQL smoke checks and offline preflight.
+Validation:
+- Repository preflight scripts: 26/26 PASS.
+- V21 admin preflight: 14/14 PASS.
+- V22 admin operations preflight: 20/20 PASS.
+- All GitHub workflow YAML files parse successfully.
+Runtime validation NOT performed in this environment:
+- Flutter/Dart format, analyze, tests and web/mobile build.
+- PostgreSQL/Supabase Migration execution and RPC calls.
+- Admin/non-admin account tests, browser/device UI and live Realtime/FCM checks.
+Release status: STAGING CANDIDATE ONLY; NOT PRODUCTION-CERTIFIED.
+Apply migrations V20 -> V21 -> V22 only when each previous migration is confirmed applied and backed up. Never replay an applied migration.
+See SHA256SUMS_V22.txt for source checksums (checksum file excludes itself).

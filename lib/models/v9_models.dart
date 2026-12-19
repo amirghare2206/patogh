@@ -46,6 +46,9 @@ class EventMemoryItem {
   final bool verifiedAttendance;
   final bool sharedToTimeline;
   final String createdAtLabel;
+  final String? mediaAssetId;
+  final String? mediaUrl;
+  final String moderationStatus;
 
   const EventMemoryItem({
     required this.id,
@@ -59,6 +62,9 @@ class EventMemoryItem {
     required this.verifiedAttendance,
     required this.sharedToTimeline,
     required this.createdAtLabel,
+    this.mediaAssetId,
+    this.mediaUrl,
+    this.moderationStatus = 'visible',
   });
 }
 
@@ -109,6 +115,8 @@ class EventInvitation {
   final String deliveryChannel;
   final InvitationStatus status;
   final int plusOneLimit;
+  final int plusOneCount;
+  final bool isInvitee;
 
   const EventInvitation({
     required this.id,
@@ -118,6 +126,8 @@ class EventInvitation {
     required this.deliveryChannel,
     required this.status,
     this.plusOneLimit = 0,
+    this.plusOneCount = 0,
+    this.isInvitee = false,
   });
 
   EventInvitation copyWith({InvitationStatus? status}) {
@@ -129,6 +139,8 @@ class EventInvitation {
       deliveryChannel: deliveryChannel,
       status: status ?? this.status,
       plusOneLimit: plusOneLimit,
+      plusOneCount: plusOneCount,
+      isInvitee: isInvitee,
     );
   }
 }
@@ -143,6 +155,13 @@ class PrivateEventPlan {
   final bool hostCoversHostingCost;
   final int invitedCount;
   final int acceptedCount;
+  final bool isHost;
+  final bool allowPlusOne;
+  final int plusOneLimit;
+  final String? invitationStatus;
+  final String publicationStatus;
+  final String publicationPaymentStatus;
+  final int publicationAmount;
 
   const PrivateEventPlan({
     required this.id,
@@ -154,6 +173,13 @@ class PrivateEventPlan {
     required this.hostCoversHostingCost,
     required this.invitedCount,
     required this.acceptedCount,
+    this.isHost = true,
+    this.allowPlusOne = false,
+    this.plusOneLimit = 0,
+    this.invitationStatus,
+    this.publicationStatus = 'draft',
+    this.publicationPaymentStatus = 'unpaid',
+    this.publicationAmount = 0,
   });
 }
 

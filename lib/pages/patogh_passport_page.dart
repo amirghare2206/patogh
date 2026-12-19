@@ -42,7 +42,7 @@ class PatoghPassportPage extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF181818),
+                    color: const Color(0xFF20263B),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Column(
@@ -71,7 +71,7 @@ class PatoghPassportPage extends StatelessWidget {
                       Text(
                         quest.description,
                         style: const TextStyle(
-                          color: Color(0xFFAAAAAA),
+                          color: Color(0xFFC2C9D9),
                           fontSize: 11,
                         ),
                       ),
@@ -86,7 +86,7 @@ class PatoghPassportPage extends StatelessWidget {
                         '${quest.progress} از ${quest.target}',
                         style: const TextStyle(
                           fontSize: 10,
-                          color: Color(0xFF999999),
+                          color: Color(0xFFADB6CA),
                         ),
                       ),
                       if (!quest.completed)
@@ -114,7 +114,7 @@ class PatoghPassportPage extends StatelessWidget {
                   child: Material(
                     color: stamp.unlocked
                         ? const Color(0xFF292116)
-                        : const Color(0xFF171717),
+                        : const Color(0xFF20263B),
                     borderRadius: BorderRadius.circular(18),
                     child: ListTile(
                       leading: Icon(

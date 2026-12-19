@@ -40,7 +40,7 @@ class BadgesPage extends StatelessWidget {
               return Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF181818),
+                  color: const Color(0xFF20263B),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(
@@ -58,7 +58,7 @@ class BadgesPage extends StatelessWidget {
                       badge.$3,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: Color(0xFFAAAAAA),
+                        color: Color(0xFFC2C9D9),
                         fontSize: 10,
                       ),
                     ),

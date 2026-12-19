@@ -1,13 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:patogh/config/app_config.dart';
 import 'package:patogh/models/v10_models.dart';
 import 'package:patogh/models/patogh_event.dart';
 import 'package:patogh/state/app_state.dart';
 import 'package:patogh/state/v10_state.dart';
+import 'package:patogh/services/platform_services.dart';
 import 'package:patogh/theme/patogh_theme.dart';
 
-class GolrizonPage extends StatelessWidget {
+class GolrizonPage extends StatefulWidget {
   const GolrizonPage({super.key});
+
+  @override
+  State<GolrizonPage> createState() => _GolrizonPageState();
+}
+
+class _GolrizonPageState extends State<GolrizonPage> {
+  bool _contributionLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (AppConfig.useSupabase) Future.microtask(() => v10State.loadRemoteData()).catchError((_) {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,13 +55,14 @@ class GolrizonPage extends StatelessWidget {
                           Text(
                             'کمک جمعی شفاف برای یک رویداد، یک نفر یا یک کار خیر',
                             style: TextStyle(
-                              color: Color(0xFF999999),
+                              color: Color(0xFFADB6CA),
                               fontSize: 11,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    IconButton(onPressed: () => v10State.loadRemoteData().catchError((_) {}), icon: const Icon(Icons.refresh_rounded)),
                     IconButton.filled(
                       onPressed: () => _createCampaign(context),
                       icon: const Icon(Icons.add_rounded),
@@ -58,7 +74,7 @@ class GolrizonPage extends StatelessWidget {
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF214534), Color(0xFF171717)],
+                      colors: [Color(0xFF214534), Color(0xFF20263B)],
                     ),
                     borderRadius: BorderRadius.circular(24),
                   ),
@@ -82,7 +98,7 @@ class GolrizonPage extends StatelessWidget {
                       Text(
                         'کمپین‌های عمومی قبل از فعال‌شدن باید توسط ادمین تأیید شوند. برای کمک هزینه حضور در رویداد، مبلغ جمع‌شده به همان رزرو اختصاص پیدا می‌کند و به‌عنوان پول آزاد به شرکت‌کننده پرداخت نمی‌شود.',
                         style: TextStyle(
-                          color: Color(0xFFCCCCCC),
+                          color: Color(0xFFE0E4EE),
                           fontSize: 11,
                           height: 1.7,
                         ),
@@ -107,7 +123,7 @@ class GolrizonPage extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF181818),
+        color: const Color(0xFF20263B),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -134,7 +150,7 @@ class GolrizonPage extends StatelessWidget {
               if (campaign.beneficiaryVerified)
                 const Icon(
                   Icons.verified_rounded,
-                  color: Color(0xFF7BE0A8),
+                  color: Color(0xFFAEDCC0),
                   size: 19,
                 ),
             ],
@@ -151,13 +167,13 @@ class GolrizonPage extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             campaign.beneficiaryLabel,
-            style: const TextStyle(color: Color(0xFFAAAAAA), fontSize: 11),
+            style: const TextStyle(color: Color(0xFFC2C9D9), fontSize: 11),
           ),
           if (campaign.eventTitle != null) ...[
             const SizedBox(height: 5),
             Text(
               'رویداد: ${campaign.eventTitle}',
-              style: const TextStyle(color: Color(0xFFBBBBBB), fontSize: 11),
+              style: const TextStyle(color: Color(0xFFD0D5E2), fontSize: 11),
             ),
           ],
           const SizedBox(height: 14),
@@ -165,7 +181,7 @@ class GolrizonPage extends StatelessWidget {
             value: campaign.progress,
             minHeight: 10,
             borderRadius: BorderRadius.circular(20),
-            backgroundColor: const Color(0xFF303030),
+            backgroundColor: const Color(0xFF414A66),
             color: PatoghTheme.orange,
           ),
           const SizedBox(height: 8),
@@ -178,7 +194,7 @@ class GolrizonPage extends StatelessWidget {
               const Spacer(),
               Text(
                 'از ${formatter.format(campaign.goalAmount)}',
-                style: const TextStyle(color: Color(0xFF999999), fontSize: 10),
+                style: const TextStyle(color: Color(0xFFADB6CA), fontSize: 10),
               ),
             ],
           ),
@@ -190,9 +206,13 @@ class GolrizonPage extends StatelessWidget {
           const SizedBox(height: 12),
           if (campaign.status == GolrizonStatus.active)
             FilledButton.icon(
-              onPressed: () => _contribute(context, campaign),
+              onPressed: AppConfig.useSupabase && !AppConfig.canStartPaymentApi
+                  ? null
+                  : () => _contribute(context, campaign),
               icon: const Icon(Icons.volunteer_activism_rounded),
-              label: const Text('مشارکت در گل‌ریزون'),
+              label: Text(AppConfig.useSupabase && !AppConfig.canStartPaymentApi
+                  ? 'پرداخت تا تأیید درگاه غیرفعال است'
+                  : 'مشارکت در گل‌ریزون'),
             )
           else
             OutlinedButton(onPressed: null, child: Text(campaign.status.label)),
@@ -281,7 +301,19 @@ class GolrizonPage extends StatelessWidget {
                     const SizedBox(height: 10),
                     TextField(
                       controller: deadline,
-                      decoration: const InputDecoration(labelText: 'مهلت'),
+                      readOnly: true,
+                      onTap: () async {
+                        final selected = await showDatePicker(
+                          context: context,
+                          initialDate: DateTime.now().add(const Duration(days: 30)),
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime.now().add(const Duration(days: 730)),
+                        );
+                        if (selected != null) {
+                          deadline.text = DateTime(selected.year, selected.month, selected.day, 23, 59).toIso8601String();
+                        }
+                      },
+                      decoration: const InputDecoration(labelText: 'مهلت پایان (اختیاری؛ انتخاب تاریخ)'),
                     ),
                   ],
                 ),
@@ -301,22 +333,25 @@ class GolrizonPage extends StatelessWidget {
                         ? _eventById(eventId!)
                         : null;
 
-                    await v10State.createGolrizon(
-                      title: title.text.trim(),
-                      purpose: purpose,
-                      beneficiaryLabel: beneficiary.text.trim().isEmpty
-                          ? 'ذی‌نفع پس از بررسی ادمین اعلام می‌شود'
-                          : beneficiary.text.trim(),
-                      goalAmount: amount,
-                      deadlineLabel: deadline.text.trim().isEmpty
-                          ? 'بدون مهلت مشخص'
-                          : deadline.text.trim(),
-                      eventId: selectedEvent?.id,
-                      eventTitle: selectedEvent?.title,
-                    );
-
-                    if (dialogContext.mounted) {
-                      Navigator.pop(dialogContext);
+                    try {
+                      await v10State.createGolrizon(
+                        title: title.text.trim(),
+                        purpose: purpose,
+                        beneficiaryLabel: beneficiary.text.trim().isEmpty
+                            ? 'ذی‌نفع پس از بررسی ادمین اعلام می‌شود'
+                            : beneficiary.text.trim(),
+                        goalAmount: amount,
+                        deadlineLabel: deadline.text.trim().isEmpty
+                            ? 'بدون مهلت مشخص'
+                            : deadline.text.trim(),
+                        eventId: selectedEvent?.id,
+                        eventTitle: selectedEvent?.title,
+                      );
+                      if (dialogContext.mounted) Navigator.pop(dialogContext);
+                    } catch (error) {
+                      if (dialogContext.mounted) {
+                        ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text('ثبت کمپین ناموفق بود: $error')));
+                      }
                     }
                   },
                   child: const Text('ارسال برای تأیید'),
@@ -350,69 +385,93 @@ class GolrizonPage extends StatelessWidget {
 
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setLocalState) {
-            return AlertDialog(
-              title: const Text('مشارکت'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: amount,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: 'مبلغ (حداکثر ${campaign.remaining} تومان)',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SwitchListTile(
-                    value: anonymous,
-                    onChanged: (value) =>
-                        setLocalState(() => anonymous = value),
-                    title: const Text('نام من نمایش داده نشود'),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('انصراف'),
-                ),
-                FilledButton(
-                  onPressed: AppConfig.isProduction
-                      ? null
-                      : () async {
-                          final value = int.tryParse(amount.text.trim()) ?? 0;
-                          if (value <= 0) return;
-
-                          await v10State.contribute(
-                            campaignId: campaign.id,
-                            contributorLabel:
-                                appState.profile?.name ?? 'کاربر پاتوق',
-                            amount: value,
-                            anonymous: anonymous,
-                          );
-
-                          if (dialogContext.mounted) {
-                            Navigator.pop(dialogContext);
-                          }
-                        },
-                  child: Text(
-                    AppConfig.isProduction
-                        ? 'پرداخت گل‌ریزون پس از اتصال تسویه امن'
-                        : 'پرداخت آزمایشی',
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setLocalState) => AlertDialog(
+          title: const Text('مشارکت در گل‌ریزون'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: amount,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: 'مبلغ (حداکثر ${campaign.remaining} تومان)'),
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              value: anonymous,
+              onChanged: (value) => setLocalState(() => anonymous = value),
+              title: const Text('نام من نمایش داده نشود'),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+            FilledButton(
+              onPressed: _contributionLoading ? null : () async {
+                final value = int.tryParse(amount.text.trim()) ?? 0;
+                if (value <= 0 || value > campaign.remaining) return;
+                setState(() => _contributionLoading = true);
+                try {
+                  final result = await v10State.startContribution(
+                    campaignId: campaign.id,
+                    amount: value,
+                    anonymous: anonymous,
+                  );
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  if (result.demo) {
+                    if (mounted) ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(content: Text('مشارکت آزمایشی ثبت شد.')));
+                    return;
+                  }
+                  final paymentUrl = result.url;
+                  if (paymentUrl == null || paymentUrl.isEmpty || result.intentId == null) {
+                    throw StateError('PAYMENT_INTENT_RESPONSE_INCOMPLETE');
+                  }
+                  final opened = await launchUrl(Uri.parse(paymentUrl), mode: LaunchMode.externalApplication);
+                  if (!opened) throw StateError('PAYMENT_GATEWAY_OPEN_FAILED');
+                  if (mounted) await _showPaymentStatus(result.intentId!);
+                } catch (error) {
+                  if (mounted) ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content: Text('شروع پرداخت ناموفق بود: $error')));
+                } finally {
+                  if (mounted) setState(() => _contributionLoading = false);
+                }
+              },
+              child: const Text('ادامه به درگاه امن'),
+            ),
+          ],
+        ),
+      ),
     );
-
     amount.dispose();
   }
+
+  Future<void> _showPaymentStatus(String intentId) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('بررسی وضعیت پرداخت'),
+        content: const Text('پس از بازگشت از درگاه، وضعیت تراکنش را از سرور بررسی کن. ثبت مشارکت فقط پس از تأیید سمت سرور انجام می‌شود.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('بعداً')),
+          FilledButton(onPressed: () async {
+            try {
+              final status = await PlatformServices.fetchPaymentStatusV14(intentId);
+              final value = status['status']?.toString() ?? 'unknown';
+              if (value != 'pending' && dialogContext.mounted) Navigator.pop(dialogContext);
+              if (mounted) {
+                await v10State.loadRemoteData();
+                ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content: Text(switch (value) {
+                  'paid' => 'پرداخت تأیید شد و مشارکت ثبت شد.',
+                  'pending' => 'هنوز تأیید درگاه به سرور نرسیده؛ می‌توانی دوباره بررسی کنی.',
+                  _ => 'وضعیت پرداخت: $value',
+                })));
+              }
+            } catch (error) {
+              if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text('دریافت وضعیت ناموفق بود: $error')));
+            }
+          }, child: const Text('بررسی از سرور')),
+        ],
+      ),
+    );
+  }
+
 }
 
 class _MoneyFormatter {

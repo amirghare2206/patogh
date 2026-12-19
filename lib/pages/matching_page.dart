@@ -183,7 +183,7 @@ class _MatchingPageState extends State<MatchingPage> {
                             'پیشنهاد بر اساس داده‌های پروفایل؛ بدون امتیاز یا تشخیص روان‌شناختی ساختگی.',
                             style: TextStyle(
                               color: PatoghTheme.muted,
-                              fontSize: 9,
+                              fontSize: 10,
                               height: 1.5,
                             ),
                           ),

@@ -57,7 +57,7 @@ class GroupQualityPage extends StatelessWidget {
                         value: metric.$2,
                         minHeight: 8,
                         color: PatoghTheme.orange,
-                        backgroundColor: const Color(0xFF2A2A2A),
+                        backgroundColor: const Color(0xFF2A314A),
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ],
@@ -68,7 +68,7 @@ class GroupQualityPage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF181818),
+                  color: const Color(0xFF20263B),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: const Text(

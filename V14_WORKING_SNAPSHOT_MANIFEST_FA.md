@@ -25,3 +25,9 @@
 - کنترل ساختاری Python در محیط بسته‌سازی اجرا شده و همه کنترل‌ها Pass شدند.
 - Flutter/Dart CLI در محیط بسته‌سازی موجود نبود؛ بنابراین compile، `flutter analyze`, `flutter test`, Build APK و آزمون چنددستگاهی تأیید نشده‌اند. موتور شطرنج و تخته‌نرد نیز هنوز کامل نیست.
 - Migrationها در این فرایند روی Supabase اجرا نشده‌اند.
+
+## الحاقیه — مراحل ۹ و ۱۰ (۱۵ دسامبر ۲۰۲۶)
+
+آخرین کاندید سورس از Batch 4 ادامه یافته و شامل Migration همگام‌سازی Realtime و مجوزها، refresh چندماژولی، پاک‌سازی cache هنگام logout، گیت‌های Staging برای Batch 4 و Workflowهای ایمن‌تر ساخت آزمایشی است. ساختار نقش‌ها عوض نشده است: هماهنگ‌کننده/لیدر یک نقش حرفه‌ای مشترک و آژانس دسته‌ای از برگزارکننده است.
+
+گزارش وضعیت و QA: `docs/V14_PHASE9_10_DELIVERY_STATUS_FA.md` و `docs/QA_RESULTS_PHASE9_10_FA.md`. چک‌لیست اجرای واقعی Staging: `docs/PHASE9_10_STAGING_CHECKLIST_FA.md`.

@@ -18,6 +18,26 @@ jobs:
       PROD_SUPABASE_URL: ${{ secrets.PROD_SUPABASE_URL }}
       PROD_SUPABASE_ANON_KEY: ${{ secrets.PROD_SUPABASE_ANON_KEY }}
       PAYMENT_API_BASE_URL: ${{ secrets.PAYMENT_API_BASE_URL }}
+      PATOGH_PAYMENT_FLOW_VERIFIED: ${{ secrets.PATOGH_PAYMENT_FLOW_VERIFIED }}
+      PATOGH_SMS_FLOW_VERIFIED: ${{ secrets.PATOGH_SMS_FLOW_VERIFIED }}
+      PATOGH_PUSH_FLOW_VERIFIED: ${{ secrets.PATOGH_PUSH_FLOW_VERIFIED }}
+      PATOGH_FIVE_ROLE_STAGING_VERIFIED: ${{ secrets.PATOGH_FIVE_ROLE_STAGING_VERIFIED }}
+      PATOGH_PHASE9_10_STAGING_VERIFIED: ${{ secrets.PATOGH_PHASE9_10_STAGING_VERIFIED }}
+      PATOGH_BATCH1_STAGING_VERIFIED: ${{ secrets.PATOGH_BATCH1_STAGING_VERIFIED }}
+      PATOGH_BATCH2_STAGING_VERIFIED: ${{ secrets.PATOGH_BATCH2_STAGING_VERIFIED }}
+      PATOGH_BATCH3_STAGING_VERIFIED: ${{ secrets.PATOGH_BATCH3_STAGING_VERIFIED }}
+      PATOGH_BATCH4_STAGING_VERIFIED: ${{ secrets.PATOGH_BATCH4_STAGING_VERIFIED }}
+      PATOGH_ORGANIZER_STAGING_VERIFIED: ${{ secrets.PATOGH_ORGANIZER_STAGING_VERIFIED }}
+      PATOGH_CROSS_ROLE_STAGING_VERIFIED: ${{ secrets.PATOGH_CROSS_ROLE_STAGING_VERIFIED }}
+      PATOGH_VENUE_BOOKING_STAGING_VERIFIED: ${{ secrets.PATOGH_VENUE_BOOKING_STAGING_VERIFIED }}
+      PATOGH_CROSS_SERVICE_STAGING_VERIFIED: ${{ secrets.PATOGH_CROSS_SERVICE_STAGING_VERIFIED }}
+      PATOGH_PRICING_GOVERNANCE_STAGING_VERIFIED: ${{ secrets.PATOGH_PRICING_GOVERNANCE_STAGING_VERIFIED }}
+      PATOGH_ROLE_REPUTATION_STAGING_VERIFIED: ${{ secrets.PATOGH_ROLE_REPUTATION_STAGING_VERIFIED }}
+      PATOGH_V24_FIVE_ROLE_INTEGRATION_STAGING_VERIFIED: ${{ secrets.PATOGH_V24_FIVE_ROLE_INTEGRATION_STAGING_VERIFIED }}
+      PATOGH_V25_MARKET_READINESS_STAGING_VERIFIED: ${{ secrets.PATOGH_V25_MARKET_READINESS_STAGING_VERIFIED }}
+      PATOGH_V26_PRE_STAGING_REPAIRS_VERIFIED: ${{ secrets.PATOGH_V26_PRE_STAGING_REPAIRS_VERIFIED }}
+      PATOGH_V29_MARKET_RC_STAGING_VERIFIED: ${{ secrets.PATOGH_V29_MARKET_RC_STAGING_VERIFIED }}
+      PATOGH_V30_STAGING_VERIFIED: ${{ secrets.PATOGH_V30_STAGING_VERIFIED }}
       FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
       FIREBASE_APP_ID: ${{ secrets.FIREBASE_IOS_APP_ID }}
       FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
@@ -32,6 +52,32 @@ jobs:
       PATOGH_VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
+      - name: Run complete repository preflight suite
+        run: python tool/preflight_all.py
+      - name: Run V14 source acceptance checks
+        run: |
+          python3 tool/preflight_v14_working.py
+          python3 tool/preflight_v14_phase5_10.py
+          python3 tool/preflight_v14_batch1.py
+          python3 tool/preflight_v14_batch2.py
+          python3 tool/preflight_v14_batch3.py
+          python3 tool/preflight_v14_batch4.py
+          python3 tool/preflight_v14_phase9_10.py
+          python3 tool/preflight_v14_participant.py
+          python3 tool/preflight_v14_organizer.py
+          python3 tool/preflight_v14_venue.py
+          python3 tool/preflight_v14_coordinator.py
+          python3 tool/preflight_v14_cross_role.py
+          python3 tool/preflight_v15_venue_booking.py
+          python3 tool/preflight_v14_cross_service.py
+          python3 tool/preflight_v19_social.py
+          python3 tool/preflight_v20_direct_messages.py
+          python3 tool/preflight_v21_admin_command_center.py
+          python3 tool/preflight_v22_admin_operations.py
+          python3 tool/preflight_v23_enterprise_admin.py
+          python3 tool/preflight_v24_five_role_integration.py
+          python3 tool/preflight_v15_universal_venues.py
+          python3 tool/audit_v14_security.py
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.4'
@@ -102,6 +148,11 @@ jobs:
             --dart-define=SUPABASE_URL="$PROD_SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$PROD_SUPABASE_ANON_KEY" \
             --dart-define=PAYMENT_API_BASE_URL="$PAYMENT_API_BASE_URL" \
+            --dart-define=PATOGH_PAYMENT_FLOW_VERIFIED="$PATOGH_PAYMENT_FLOW_VERIFIED" \
+            --dart-define=PATOGH_V14_BATCH1_SERVICES_ENABLED="$PATOGH_BATCH1_STAGING_VERIFIED" \
+            --dart-define=PATOGH_V14_BATCH2_SERVICES_ENABLED="$PATOGH_BATCH2_STAGING_VERIFIED" \
+            --dart-define=PATOGH_V14_BATCH3_SERVICES_ENABLED="$PATOGH_BATCH3_STAGING_VERIFIED" \
+            --dart-define=PATOGH_V14_BATCH4_SERVICES_ENABLED="$PATOGH_BATCH4_STAGING_VERIFIED" \
             --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
             --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID" \
             --dart-define=FIREBASE_MESSAGING_SENDER_ID="$FIREBASE_MESSAGING_SENDER_ID" \

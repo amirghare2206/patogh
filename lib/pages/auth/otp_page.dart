@@ -47,7 +47,7 @@ class _OtpPageState extends State<OtpPage> {
                   keyboardType: TextInputType.number,
                   textAlign: TextAlign.center,
                   decoration: InputDecoration(
-                    hintText: AppConfig.isProduction ? 'کد تأیید' : '1234',
+                    hintText: AppConfig.useSupabase ? 'کد تأیید' : '1234',
                   ),
                 ),
                 const SizedBox(height: 14),

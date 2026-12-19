@@ -1,11 +1,37 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:patogh/config/app_config.dart';
 import 'package:patogh/models/user_role.dart';
+import 'package:patogh/pages/my_professional_role_applications_page.dart';
+import 'package:patogh/pages/professional_role_application_page.dart';
 import 'package:patogh/state/app_state.dart';
 import 'package:patogh/theme/patogh_theme.dart';
 
-class RoleCenterPage extends StatelessWidget {
+class RoleCenterPage extends StatefulWidget {
   const RoleCenterPage({super.key});
+
+  @override
+  State<RoleCenterPage> createState() => _RoleCenterPageState();
+}
+
+class _RoleCenterPageState extends State<RoleCenterPage> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refreshRoles(showError: false));
+  }
+
+  Future<void> _refreshRoles({bool showError = true}) async {
+    try {
+      await appState.refreshProfessionalRoles();
+    } catch (error) {
+      if (showError && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('همگام‌سازی نقش‌ها ناموفق بود: $error')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +50,15 @@ class RoleCenterPage extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.arrow_forward_rounded),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'همگام‌سازی نقش‌های تأییدشده',
+            onPressed: () async {
+              await _refreshRoles();
+            },
+            icon: const Icon(Icons.sync_rounded),
+          ),
+        ],
       ),
       body: AnimatedBuilder(
         animation: appState,
@@ -33,7 +68,7 @@ class RoleCenterPage extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFF181818),
+                color: const Color(0xFF20263B),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Column(
@@ -41,7 +76,7 @@ class RoleCenterPage extends StatelessWidget {
                 children: [
                   const Text(
                     'حالت فعال',
-                    style: TextStyle(color: Color(0xFFAAAAAA)),
+                    style: TextStyle(color: Color(0xFFC2C9D9)),
                   ),
                   const SizedBox(height: 5),
                   Text(
@@ -54,9 +89,9 @@ class RoleCenterPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 7),
                   const Text(
-                    'یک نفر می‌تواند همزمان شرکت‌کننده، میزبان، هماهنگ‌کننده و برگزارکننده باشد. فقط بین پنل‌های فعال جابه‌جا می‌شوی.',
+                    'یک حساب می‌تواند چند نقش داشته باشد. هماهنگ‌کننده و لیدر در یک نقش حرفه‌ای قرار دارند؛ برگزارکننده نیز می‌تواند از دسته‌هایی مانند شخص حقیقی، شرکت، آژانس یا مجموعه غیرانتفاعی باشد. محتوای سرویس‌ها و اجتماع برای همه نقش‌ها مشترک می‌ماند.',
                     style: TextStyle(
-                      color: Color(0xFFBBBBBB),
+                      color: Color(0xFFD0D5E2),
                       fontSize: 11,
                       height: 1.7,
                     ),
@@ -64,7 +99,37 @@ class RoleCenterPage extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF20263B),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: ListTile(
+                leading: const Icon(
+                  Icons.fact_check_outlined,
+                  color: PatoghTheme.orange,
+                ),
+                title: const Text(
+                  'درخواست‌های حرفه‌ای من',
+                  style: TextStyle(fontWeight: FontWeight.w900),
+                ),
+                subtitle: const Text(
+                  'وضعیت بررسی، پیام کارشناس، اصلاح مدارک و سوابق درخواست‌ها',
+                ),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const MyProfessionalRoleApplicationsPage(),
+                    ),
+                  );
+                  if (mounted) await _refreshRoles();
+                },
+              ),
+            ),
             ...roles.map((role) {
               final enabled = appState.enabledRoles.contains(role);
               final active = appState.role == role;
@@ -74,7 +139,7 @@ class RoleCenterPage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: active
                       ? const Color(0xFF2A2119)
-                      : const Color(0xFF181818),
+                      : const Color(0xFF20263B),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Row(
@@ -97,12 +162,12 @@ class RoleCenterPage extends StatelessWidget {
                           Text(
                             enabled
                                 ? 'فعال برای این حساب'
-                                : (role == UserRole.admin
-                                      ? 'فقط با دسترسی مدیریتی'
-                                      : 'نیازمند درخواست و تأیید'),
+                                : role == UserRole.admin
+                                ? 'فقط با دسترسی مدیریتی'
+                                : 'نیازمند درخواست و تأیید',
                             style: const TextStyle(
-                              color: Color(0xFF999999),
-                              fontSize: 9,
+                              color: Color(0xFFADB6CA),
+                              fontSize: 10,
                             ),
                           ),
                         ],
@@ -117,14 +182,23 @@ class RoleCenterPage extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          TextButton(
-                            onPressed: () => _requestRole(context, role),
-                            child: const Text('درخواست'),
-                          ),
-                          if (AppConfig.isDemo)
+                          if (AppConfig.useSupabase)
+                            TextButton(
+                              onPressed: () => _requestRole(context, role),
+                              child: const Text('درخواست'),
+                            )
+                          else if (AppConfig.isDemo)
                             OutlinedButton(
                               onPressed: () => appState.setDemoRole(role),
                               child: const Text('دمو'),
+                            )
+                          else
+                            const Text(
+                              'سرویس نقش‌ها متصل نیست',
+                              style: TextStyle(
+                                color: Color(0xFFFFB36B),
+                                fontSize: 10,
+                              ),
                             ),
                         ],
                       )
@@ -146,33 +220,19 @@ class RoleCenterPage extends StatelessWidget {
   }
 
   Future<void> _requestRole(BuildContext context, UserRole role) async {
-    final controller = TextEditingController();
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('درخواست ${role.label}'),
-        content: TextField(
-          controller: controller,
-          maxLines: 4,
-          decoration: const InputDecoration(
-            hintText: 'درباره تجربه، کسب‌وکار یا سابقه هماهنگی توضیح بده...',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('انصراف'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              await appState.requestRole(role, controller.text.trim());
-              if (dialogContext.mounted) Navigator.pop(dialogContext);
-            },
-            child: const Text('ارسال درخواست'),
-          ),
-        ],
+    if (role == UserRole.participant || role == UserRole.admin) return;
+    final submitted = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ProfessionalRoleApplicationPage(role: role),
       ),
     );
-    controller.dispose();
+    if (submitted == true && context.mounted) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const MyProfessionalRoleApplicationsPage(),
+        ),
+      );
+      if (context.mounted) await _refreshRoles();
+    }
   }
 }

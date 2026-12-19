@@ -24,12 +24,12 @@ class EventRequestPage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF181818),
+                  color: const Color(0xFF20263B),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Text(
                   'اگر رویداد موردنظرت در پاتوق نیست درخواست بده. درخواست‌های مشابه تجمیع می‌شوند تا ادمین و برگزارکننده‌ها تقاضای واقعی را ببینند.',
-                  style: TextStyle(height: 1.7, color: Color(0xFFBBBBBB)),
+                  style: TextStyle(height: 1.7, color: Color(0xFFD0D5E2)),
                 ),
               ),
               const SizedBox(height: 14),
@@ -49,7 +49,7 @@ class EventRequestPage extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF181818),
+                    color: const Color(0xFF20263B),
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Column(
@@ -63,7 +63,7 @@ class EventRequestPage extends StatelessWidget {
                       Text(
                         '${request.city} • ${request.category} • ${request.ageRange}',
                         style: const TextStyle(
-                          color: Color(0xFF999999),
+                          color: Color(0xFFADB6CA),
                           fontSize: 11,
                         ),
                       ),

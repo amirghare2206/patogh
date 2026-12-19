@@ -28,7 +28,7 @@ class EngagementHubPage extends StatelessWidget {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF44311E), Color(0xFF181818)],
+                    colors: [Color(0xFF44311E), Color(0xFF20263B)],
                   ),
                   borderRadius: BorderRadius.circular(24),
                 ),
@@ -46,7 +46,7 @@ class EngagementHubPage extends StatelessWidget {
                         children: [
                           const Text(
                             'امتیاز تجربه',
-                            style: TextStyle(color: Color(0xFFAAAAAA)),
+                            style: TextStyle(color: Color(0xFFC2C9D9)),
                           ),
                           Text(
                             '${engagementState.totalXp} XP',
@@ -58,7 +58,7 @@ class EngagementHubPage extends StatelessWidget {
                           Text(
                             '${engagementState.socialRhythmMonths} ماه ریتم اجتماعی • ${engagementState.attendanceStreak} حضور متوالی بدون غیبت',
                             style: const TextStyle(
-                              color: Color(0xFFBBBBBB),
+                              color: Color(0xFFD0D5E2),
                               fontSize: 10,
                             ),
                           ),
@@ -94,7 +94,7 @@ class EngagementHubPage extends StatelessWidget {
               const Text(
                 'اصل طراحی: امتیاز جای اعتبار را نمی‌گیرد. Reputation برای خوش‌قولی و رفتار واقعی است؛ XP فقط برای کشف، یادگیری و مشارکت.',
                 style: TextStyle(
-                  color: Color(0xFF8F8F8F),
+                  color: Color(0xFF9BA5BC),
                   height: 1.8,
                   fontSize: 11,
                 ),
@@ -116,7 +116,7 @@ class EngagementHubPage extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: const Color(0xFF181818),
+        color: const Color(0xFF20263B),
         borderRadius: BorderRadius.circular(20),
         child: ListTile(
           contentPadding: const EdgeInsets.all(16),
@@ -133,7 +133,7 @@ class EngagementHubPage extends StatelessWidget {
             child: Text(
               subtitle,
               style: const TextStyle(
-                color: Color(0xFFAAAAAA),
+                color: Color(0xFFC2C9D9),
                 fontSize: 11,
                 height: 1.6,
               ),

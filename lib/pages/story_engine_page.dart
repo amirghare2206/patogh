@@ -24,7 +24,7 @@ class StoryEnginePage extends StatelessWidget {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF50311E), Color(0xFF171717)],
+                colors: [Color(0xFF50311E), Color(0xFF20263B)],
               ),
               borderRadius: BorderRadius.circular(24),
             ),
@@ -61,7 +61,7 @@ class StoryEnginePage extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF181818),
+                color: const Color(0xFF20263B),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
@@ -90,7 +90,7 @@ class StoryEnginePage extends StatelessWidget {
                         Text(
                           entry.value.prompt,
                           style: const TextStyle(
-                            color: Color(0xFFAAAAAA),
+                            color: Color(0xFFC2C9D9),
                             fontSize: 11,
                             height: 1.6,
                           ),
@@ -106,7 +106,7 @@ class StoryEnginePage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF181818),
+              color: const Color(0xFF20263B),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(

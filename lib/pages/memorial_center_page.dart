@@ -1,11 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:patogh/config/app_config.dart';
 import 'package:patogh/models/v11_models.dart';
+import 'package:patogh/pages/create_event_page.dart';
 import 'package:patogh/pages/golrizon_page.dart';
 import 'package:patogh/state/v11_state.dart';
 import 'package:patogh/theme/patogh_theme.dart';
 
-class MemorialCenterPage extends StatelessWidget {
+class MemorialCenterPage extends StatefulWidget {
   const MemorialCenterPage({super.key});
+
+  @override
+  State<MemorialCenterPage> createState() => _MemorialCenterPageState();
+}
+
+class _MemorialCenterPageState extends State<MemorialCenterPage> {
+  @override
+  void initState() {
+    super.initState();
+    v11State.loadMemorials().catchError((_) {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +57,7 @@ class MemorialCenterEmbedded extends StatelessWidget {
                       Text(
                         'صفحه یادبود، دفتر خاطرات، سالگرد، مراسم و گل‌ریزون به نام فرد درگذشته',
                         style: TextStyle(
-                          color: Color(0xFFAAAAAA),
+                          color: Color(0xFFC2C9D9),
                           fontSize: 11,
                           height: 1.5,
                         ),
@@ -63,13 +76,13 @@ class MemorialCenterEmbedded extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF181818),
+                color: const Color(0xFF20263B),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: const Text(
                 'برای صفحه رسمی یادبود، رابطه ایجادکننده با فرد درگذشته و تأیید خانواده/ادمین در Production بررسی می‌شود تا جلوی سوءاستفاده گرفته شود.',
                 style: TextStyle(
-                  color: Color(0xFFBBBBBB),
+                  color: Color(0xFFD0D5E2),
                   fontSize: 11,
                   height: 1.6,
                 ),
@@ -93,7 +106,7 @@ Widget _memorialCard(BuildContext context, MemorialProfile item) {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [Color(0xFF202020), Color(0xFF121212)],
+        colors: [Color(0xFF2A314A), Color(0xFF121212)],
       ),
       borderRadius: BorderRadius.circular(22),
       border: Border.all(color: const Color(0xFF2D2D2D)),
@@ -125,7 +138,7 @@ Widget _memorialCard(BuildContext context, MemorialProfile item) {
                   Text(
                     item.lifeLabel,
                     style: const TextStyle(
-                      color: Color(0xFFAAAAAA),
+                      color: Color(0xFFC2C9D9),
                       fontSize: 10,
                     ),
                   ),
@@ -138,7 +151,7 @@ Widget _memorialCard(BuildContext context, MemorialProfile item) {
         const SizedBox(height: 10),
         Text(
           item.relationLabel,
-          style: const TextStyle(color: Color(0xFFBBBBBB), fontSize: 11),
+          style: const TextStyle(color: Color(0xFFD0D5E2), fontSize: 11),
         ),
         const SizedBox(height: 4),
         Text(
@@ -155,11 +168,17 @@ Widget _memorialCard(BuildContext context, MemorialProfile item) {
             Text(
               item.status == MemorialStatus.verified
                   ? 'تأیید شده ✓'
-                  : 'در انتظار بررسی',
+                  : item.status == MemorialStatus.rejected
+                      ? 'رد شده'
+                      : item.status == MemorialStatus.archived
+                          ? 'بایگانی شده'
+                          : 'در انتظار بررسی',
               style: TextStyle(
                 color: item.status == MemorialStatus.verified
-                    ? const Color(0xFF7BE0A8)
-                    : const Color(0xFFFFC36B),
+                    ? const Color(0xFFAEDCC0)
+                    : item.status == MemorialStatus.rejected
+                        ? const Color(0xFFFF7777)
+                        : const Color(0xFFEEDCA6),
                 fontSize: 10,
               ),
             ),
@@ -169,7 +188,7 @@ Widget _memorialCard(BuildContext context, MemorialProfile item) {
           const Divider(height: 24),
           Text(
             messages.first.text,
-            style: const TextStyle(color: Color(0xFFCCCCCC), height: 1.6),
+            style: const TextStyle(color: Color(0xFFE0E4EE), height: 1.6),
           ),
           const SizedBox(height: 5),
           Text(
@@ -187,15 +206,23 @@ Widget _memorialCard(BuildContext context, MemorialProfile item) {
               icon: const Icon(Icons.menu_book_rounded),
               label: const Text('دفتر یادبود'),
             ),
+            if (!AppConfig.useSupabase || AppConfig.batch2ServicesEnabled)
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const GolrizonPage())),
+                icon: const Icon(Icons.volunteer_activism_rounded),
+                label: const Text('گل‌ریزون به یاد او'),
+              ),
             OutlinedButton.icon(
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const GolrizonPage())),
-              icon: const Icon(Icons.volunteer_activism_rounded),
-              label: const Text('گل‌ریزون به یاد او'),
-            ),
-            OutlinedButton.icon(
-              onPressed: () {},
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CreateEventPage(
+                    initialTitle: 'مراسم سالگرد ${item.personName}',
+                    initialDescription: 'مراسم یادبود برای ${item.personName}؛ ${item.anniversaryLabel}',
+                  ),
+                ),
+              ),
               icon: const Icon(Icons.event_rounded),
               label: const Text('مراسم سالگرد'),
             ),

@@ -1,1 +1,3 @@
-v14-integrated-working-snapshot-not-release
+PATOGH_V31_FLUTTER_COMPILATION_FIX_20261219
+Base: V30 Staging Candidate; fixes guided by actual Flutter 3.50.3 / Dart 3.14.3 analysis log.
+Status: UNVERIFIED compilation candidate.

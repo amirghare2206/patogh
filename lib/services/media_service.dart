@@ -60,9 +60,11 @@ class MediaService {
 
     final output = <SelectedMedia>[];
     for (final file in files) {
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) continue;
       output.add(
         SelectedMedia(
-          bytes: await file.readAsBytes(),
+          bytes: bytes,
           fileName: file.name,
           mimeType: _mimeForName(file.name, fallback: 'audio/mpeg'),
           kind: MediaKind.audio,

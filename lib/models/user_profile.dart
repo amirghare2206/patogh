@@ -4,6 +4,7 @@ class UserProfile {
   final String name;
   final int age;
   final String city;
+  final String province;
 
   final List<String> interests;
   final String avatarUrl;
@@ -26,6 +27,7 @@ class UserProfile {
     required this.name,
     required this.age,
     required this.city,
+    this.province = '',
     required this.interests,
     this.avatarUrl = '',
     required this.showAge,
@@ -45,6 +47,7 @@ class UserProfile {
     String? name,
     int? age,
     String? city,
+    String? province,
     List<String>? interests,
     String? avatarUrl,
     String? education,
@@ -63,6 +66,7 @@ class UserProfile {
       name: name ?? this.name,
       age: age ?? this.age,
       city: city ?? this.city,
+      province: province ?? this.province,
       interests: interests ?? this.interests,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       education: education ?? this.education,
@@ -83,6 +87,7 @@ class UserProfile {
     'name': name,
     'age': age,
     'city': city,
+    'province': province,
     'interests': interests,
     'avatarUrl': avatarUrl,
     'education': education,
@@ -103,6 +108,7 @@ class UserProfile {
       name: (json['name'] as String?) ?? 'کاربر پاتوق',
       age: (json['age'] as num?)?.toInt() ?? 25,
       city: (json['city'] as String?) ?? 'مشهد',
+      province: (json['province'] as String?) ?? '',
       interests: List<String>.from((json['interests'] as List?) ?? const []),
       avatarUrl: (json['avatarUrl'] as String?) ?? '',
       education: (json['education'] as String?) ?? '',

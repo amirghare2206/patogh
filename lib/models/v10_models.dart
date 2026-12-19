@@ -28,6 +28,9 @@ class SurprisePlan {
   final int joinedCount;
   final bool hiddenFromTarget;
   final SurpriseStatus status;
+  final bool isCreator;
+  final bool canManage;
+  final bool canInvite;
 
   const SurprisePlan({
     required this.id,
@@ -40,6 +43,9 @@ class SurprisePlan {
     required this.joinedCount,
     this.hiddenFromTarget = true,
     this.status = SurpriseStatus.planning,
+    this.isCreator = false,
+    this.canManage = false,
+    this.canInvite = false,
   });
 
   SurprisePlan copyWith({
@@ -47,6 +53,9 @@ class SurprisePlan {
     int? joinedCount,
     bool? hiddenFromTarget,
     SurpriseStatus? status,
+    bool? isCreator,
+    bool? canManage,
+    bool? canInvite,
   }) {
     return SurprisePlan(
       id: id,
@@ -59,6 +68,9 @@ class SurprisePlan {
       joinedCount: joinedCount ?? this.joinedCount,
       hiddenFromTarget: hiddenFromTarget ?? this.hiddenFromTarget,
       status: status ?? this.status,
+      isCreator: isCreator ?? this.isCreator,
+      canManage: canManage ?? this.canManage,
+      canInvite: canInvite ?? this.canInvite,
     );
   }
 }

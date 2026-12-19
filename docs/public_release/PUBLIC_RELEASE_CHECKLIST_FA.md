@@ -17,8 +17,11 @@
 
 - [ ] `flutter analyze` بدون خطا.
 - [ ] `flutter test` همه Passed.
+- [ ] `PATOGH_PHASE9_10_STAGING_VERIFIED=true` فقط پس از قبولی Runtime مرحله ۹/۱۰.
+- [ ] `PATOGH_BATCH4_STAGING_VERIFIED=true` فقط پس از قبولی Runtime مرحله ۷/۸ و Feature Flagهای Staging.
+- [ ] `PATOGH_ORGANIZER_STAGING_VERIFIED=true` فقط پس از قبولی Runtime workflow برگزارکننده، B2B، تخصیص نیرو و اصلاح رویداد ردشده.
 - [ ] ثبت‌نام، ورود، خروج و ورود مجدد روی Android و iPhone واقعی.
-- [ ] نقش‌ها: participant / venue / coordinator / organizer / admin.
+- [ ] نقش‌های اصلی: participant / venue / coordinator / organizer / admin؛ هماهنگ‌کننده و لیدر در یک پرونده حرفه‌ای‌اند و agency دسته organizer است.
 - [ ] رزرو همزمان دو کاربر و ظرفیت واقعی.
 - [ ] پرداخت موفق/ناموفق/لغو شده و Verify callback.
 - [ ] استوری، تایم‌لاین، گروه، عکس، ویدیو و محدودیت رسانه.

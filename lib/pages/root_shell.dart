@@ -1,21 +1,14 @@
-import 'package:patogh/pages/social_hub_page.dart';
-import 'package:patogh/pages/game_page.dart';
-import 'package:patogh/pages/services_hub_page.dart';
 import 'package:flutter/material.dart';
 import 'package:patogh/models/user_role.dart';
 import 'package:patogh/pages/admin/admin_approvals_page.dart';
 import 'package:patogh/pages/admin/admin_dashboard_page.dart';
-import 'package:patogh/pages/admin/admin_reports_page.dart';
-import 'package:patogh/pages/admin/engagement_admin_page.dart';
-import 'package:patogh/pages/admin/category_management_page.dart';
-import 'package:patogh/pages/communities_page.dart';
-import 'package:patogh/pages/home_page.dart';
 import 'package:patogh/pages/coordinator_dashboard_page.dart';
+import 'package:patogh/pages/game_page.dart';
+import 'package:patogh/pages/home_page.dart';
 import 'package:patogh/pages/organizer_dashboard_page.dart';
 import 'package:patogh/pages/profile_page.dart';
-import 'package:patogh/pages/stories_page.dart';
-import 'package:patogh/pages/timeline_page.dart';
-import 'package:patogh/pages/admin/time_engine_admin_page.dart';
+import 'package:patogh/pages/services_hub_page.dart';
+import 'package:patogh/pages/social_hub_page.dart';
 import 'package:patogh/pages/venue_dashboard_page.dart';
 import 'package:patogh/state/app_state.dart';
 import 'package:patogh/theme/patogh_theme.dart';
@@ -29,6 +22,29 @@ class RootShell extends StatefulWidget {
 
 class _RootShellState extends State<RootShell> {
   int selectedIndex = 0;
+  UserRole? _lastRole;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastRole = appState.role;
+    appState.addListener(_handleRoleChange);
+  }
+
+  void _handleRoleChange() {
+    final currentRole = appState.role;
+    if (currentRole == _lastRole) return;
+    setState(() {
+      _lastRole = currentRole;
+      selectedIndex = 0;
+    });
+  }
+
+  @override
+  void dispose() {
+    appState.removeListener(_handleRoleChange);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,35 +52,42 @@ class _RootShellState extends State<RootShell> {
       animation: appState,
       builder: (context, _) {
         final config = _configFor(appState.role);
-        final safeIndex = selectedIndex >= config.pages.length
-            ? 0
-            : selectedIndex;
+        final isWideLayout = MediaQuery.sizeOf(context).width >= 900;
+        final safeIndex = selectedIndex >= config.pages.length ? 0 : selectedIndex;
 
         return Scaffold(
           body: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
+              constraints: BoxConstraints(maxWidth: isWideLayout ? 1180 : 520),
               child: IndexedStack(index: safeIndex, children: config.pages),
             ),
           ),
           bottomNavigationBar: Center(
             heightFactor: 1,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
+              constraints: BoxConstraints(maxWidth: isWideLayout ? 840 : 520),
               child: Container(
-                height: 84,
+                height: 76,
                 decoration: const BoxDecoration(
                   color: PatoghTheme.surface,
-                  border: Border(top: BorderSide(color: Color(0xFF30365E))),
+                  border: Border(top: BorderSide(color: PatoghTheme.border, width: .8)),
                 ),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: List.generate(config.items.length, (index) {
-                      final item = config.items[index];
-                      final active = safeIndex == index;
-                      return SizedBox(
-                        width: config.items.length > 5 ? 76 : 104,
+                child: Row(
+                  children: List.generate(config.items.length, (index) {
+                    final item = config.items[index];
+                    final active = safeIndex == index;
+                    // The participant bottom bar follows the approved Android
+                    // reference: orange active item, white inactive items,
+                    // and no selected-pill background. Professional roles keep
+                    // their own role accent while sharing the same navigation treatment.
+                    final accent = appState.role == UserRole.participant
+                        ? PatoghTheme.orange
+                        : PatoghTheme.accentForRole(appState.role);
+                    return Expanded(
+                      child: Semantics(
+                        button: true,
+                        selected: active,
+                        label: item.label,
                         child: InkWell(
                           onTap: () => setState(() => selectedIndex = index),
                           child: Column(
@@ -72,9 +95,8 @@ class _RootShellState extends State<RootShell> {
                             children: [
                               Icon(
                                 item.icon,
-                                color: active
-                                    ? PatoghTheme.orange
-                                    : Colors.white,
+                                size: 22,
+                                color: active ? accent : Colors.white,
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -82,21 +104,17 @@ class _RootShellState extends State<RootShell> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: active
-                                      ? PatoghTheme.orange
-                                      : Colors.white,
-                                  fontSize: config.items.length > 5 ? 9 : 11,
-                                  fontWeight: active
-                                      ? FontWeight.w900
-                                      : FontWeight.w500,
+                                  color: active ? accent : Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: active ? FontWeight.w900 : FontWeight.w500,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      );
-                    }),
-                  ),
+                      ),
+                    );
+                  }),
                 ),
               ),
             ),
@@ -107,21 +125,24 @@ class _RootShellState extends State<RootShell> {
   }
 
   _ShellConfig _configFor(UserRole role) {
+    // These two destinations are intentionally identical for every role.
+    // Roles add operational dashboards; they do not get a reduced Social or
+    // Services catalogue.
     switch (role) {
       case UserRole.venue:
         return const _ShellConfig(
           pages: [
             VenueDashboardPage(),
-            StoriesPage(),
-            TimelinePage(),
-            CommunitiesPage(),
+            SocialHubPage(),
+            ServicesHubPage(),
+            GamePage(),
             ProfilePage(),
           ],
           items: [
             _NavItem(Icons.storefront_rounded, 'میزبانی'),
-            _NavItem(Icons.auto_stories_rounded, 'استوری'),
-            _NavItem(Icons.dynamic_feed_rounded, 'تایم‌لاین'),
-            _NavItem(Icons.groups_rounded, 'گروه‌ها'),
+            _NavItem(Icons.groups_rounded, 'اجتماع'),
+            _NavItem(Icons.apps_rounded, 'سرویس‌ها'),
+            _NavItem(Icons.sports_esports_rounded, 'بازی‌ها'),
             _NavItem(Icons.person_rounded, 'پروفایل'),
           ],
         );
@@ -129,16 +150,16 @@ class _RootShellState extends State<RootShell> {
         return const _ShellConfig(
           pages: [
             CoordinatorDashboardPage(),
-            TimelinePage(),
-            CommunitiesPage(),
-            StoriesPage(),
+            SocialHubPage(),
+            ServicesHubPage(),
+            GamePage(),
             ProfilePage(),
           ],
           items: [
-            _NavItem(Icons.event_note_rounded, 'رویدادها'),
-            _NavItem(Icons.dynamic_feed_rounded, 'تایم‌لاین'),
-            _NavItem(Icons.groups_rounded, 'گروه‌ها'),
-            _NavItem(Icons.auto_stories_rounded, 'استوری'),
+            _NavItem(Icons.event_note_rounded, 'هماهنگی'),
+            _NavItem(Icons.groups_rounded, 'اجتماع'),
+            _NavItem(Icons.apps_rounded, 'سرویس‌ها'),
+            _NavItem(Icons.sports_esports_rounded, 'بازی‌ها'),
             _NavItem(Icons.person_rounded, 'پروفایل'),
           ],
         );
@@ -146,16 +167,16 @@ class _RootShellState extends State<RootShell> {
         return const _ShellConfig(
           pages: [
             OrganizerDashboardPage(),
-            StoriesPage(),
-            TimelinePage(),
-            CommunitiesPage(),
+            SocialHubPage(),
+            ServicesHubPage(),
+            GamePage(),
             ProfilePage(),
           ],
           items: [
             _NavItem(Icons.campaign_rounded, 'برگزاری'),
-            _NavItem(Icons.auto_stories_rounded, 'استوری'),
-            _NavItem(Icons.dynamic_feed_rounded, 'تایم‌لاین'),
-            _NavItem(Icons.groups_rounded, 'گروه‌ها'),
+            _NavItem(Icons.groups_rounded, 'اجتماع'),
+            _NavItem(Icons.apps_rounded, 'سرویس‌ها'),
+            _NavItem(Icons.sports_esports_rounded, 'بازی‌ها'),
             _NavItem(Icons.person_rounded, 'پروفایل'),
           ],
         );
@@ -164,19 +185,17 @@ class _RootShellState extends State<RootShell> {
           pages: [
             AdminDashboardPage(),
             AdminApprovalsPage(),
-            CategoryManagementPage(),
-            TimeEngineAdminPage(),
-            EngagementAdminPage(),
-            AdminReportsPage(),
+            SocialHubPage(),
+            ServicesHubPage(),
+            GamePage(),
             ProfilePage(),
           ],
           items: [
             _NavItem(Icons.dashboard_rounded, 'مدیریت'),
             _NavItem(Icons.fact_check_rounded, 'تأییدها'),
-            _NavItem(Icons.category_rounded, 'دسته‌ها'),
-            _NavItem(Icons.calendar_month_rounded, 'تقویم'),
-            _NavItem(Icons.explore_rounded, 'تعامل'),
-            _NavItem(Icons.insights_rounded, 'گزارشات'),
+            _NavItem(Icons.groups_rounded, 'اجتماع'),
+            _NavItem(Icons.apps_rounded, 'سرویس‌ها'),
+            _NavItem(Icons.sports_esports_rounded, 'بازی‌ها'),
             _NavItem(Icons.person_rounded, 'پروفایل'),
           ],
         );

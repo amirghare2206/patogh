@@ -3,7 +3,6 @@ import 'package:patogh/services/platform_services.dart';
 import 'package:patogh/widgets/profile_avatar_picker.dart';
 import 'package:patogh/data/iran_locations.dart';
 import 'package:patogh/models/user_profile.dart';
-import 'package:patogh/models/user_role.dart';
 import 'package:patogh/pages/legal_page.dart';
 import 'package:patogh/state/app_state.dart';
 
@@ -33,7 +32,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   String province = 'خراسان رضوی';
   String city = 'مشهد';
 
-  final selectedRoles = <UserRole>{UserRole.participant};
   final selected = <String>{};
 
   String education = '';
@@ -107,6 +105,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
           name: name.isEmpty ? 'کاربر پاتوق' : name,
           age: age,
           city: city,
+          province: province,
           interests: selected.toList(),
           avatarUrl: avatarUrl,
           education: education,
@@ -120,8 +119,8 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
           showAge: true,
           allowChat: true,
         ),
+        acceptTerms: true,
       );
-      await appState.configureInitialRoles(selectedRoles);
       await appState.setSelectedLocation(province, city);
       if (!mounted) return;
       Navigator.of(context).popUntil((route) => route.isFirst);
@@ -211,7 +210,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
               const Text(
                 'این اطلاعات برای پیشنهاد مرتبط‌تر استفاده می‌شود. می‌توانی هر مورد را بی‌پاسخ بگذاری.',
                 style: TextStyle(
-                  color: Color(0xFF999999),
+                  color: Color(0xFFADB6CA),
                   fontSize: 11,
                   height: 1.6,
                 ),
@@ -303,45 +302,20 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                     setState(() => militaryStatus = value ?? ''),
               ),
               const SizedBox(height: 18),
-              const Text(
-                'در پاتوق چه نقش‌هایی داری؟',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'شرکت‌کننده نقش پایه است. نقش‌های حرفه‌ای در Production بعد از بررسی ادمین فعال می‌شوند.',
-                style: TextStyle(
-                  color: Color(0xFF999999),
-                  fontSize: 10,
-                  height: 1.6,
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF20263B),
+                  borderRadius: BorderRadius.circular(16),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children:
-                    const [
-                      UserRole.participant,
-                      UserRole.venue,
-                      UserRole.coordinator,
-                      UserRole.organizer,
-                    ].map((role) {
-                      final active = selectedRoles.contains(role);
-                      return FilterChip(
-                        label: Text(role.label),
-                        selected: active,
-                        onSelected: role == UserRole.participant
-                            ? null
-                            : (_) {
-                                setState(() {
-                                  active
-                                      ? selectedRoles.remove(role)
-                                      : selectedRoles.add(role);
-                                });
-                              },
-                      );
-                    }).toList(),
+                child: const Text(
+                  'نقش پایه همه کاربران در پاتوق «شرکت‌کننده» است. اگر میزبان، هماهنگ‌کننده/لیدر یا برگزارکننده هستی، بعد از تکمیل پروفایل از بخش «نقش‌های من» درخواست نقش حرفه‌ای بده و اطلاعات و مدارک اختصاصی همان نقش را ارسال کن. فعال‌سازی این نقش‌ها پس از بررسی انجام می‌شود.',
+                  style: TextStyle(
+                    color: Color(0xFFD0D5E2),
+                    fontSize: 11,
+                    height: 1.8,
+                  ),
+                ),
               ),
               const SizedBox(height: 18),
               const Text(

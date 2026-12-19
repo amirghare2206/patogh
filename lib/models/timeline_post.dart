@@ -32,42 +32,41 @@ class TimelinePost {
   });
 
   factory TimelinePost.fromJson(Map<String, dynamic> json) => TimelinePost(
-        id: '${json['id']}',
-        authorId: json['authorId'] as String?,
-        author: (json['author'] as String?) ?? 'کاربر پاتوق',
-        roleLabel: (json['roleLabel'] as String?) ?? 'شرکت‌کننده',
-        eventTitle: (json['eventTitle'] as String?) ?? 'پاتوق',
-        text: (json['text'] as String?) ?? '',
-        createdAt: (json['createdAt'] as String?) ?? 'همین الان',
-        likes: (json['likes'] as num?)?.toInt() ?? 0,
-        commentsCount: (json['commentsCount'] as num?)?.toInt() ?? 0,
-        sharesCount: (json['sharesCount'] as num?)?.toInt() ?? 0,
-        likedByMe: (json['likedByMe'] as bool?) ?? false,
-        savedByMe: (json['savedByMe'] as bool?) ?? false,
-        media: ((json['media'] as List?) ?? const [])
-            .map(
-              (item) => MediaAttachment.fromMap(
-                Map<String, dynamic>.from(item as Map),
-              ),
-            )
-            .toList(),
-      );
+    id: '${json['id']}',
+    authorId: json['authorId'] as String?,
+    author: (json['author'] as String?) ?? 'کاربر پاتوق',
+    roleLabel: (json['roleLabel'] as String?) ?? 'شرکت‌کننده',
+    eventTitle: (json['eventTitle'] as String?) ?? 'پاتوق',
+    text: (json['text'] as String?) ?? '',
+    createdAt: (json['createdAt'] as String?) ?? 'همین الان',
+    likes: (json['likes'] as num?)?.toInt() ?? 0,
+    commentsCount: (json['commentsCount'] as num?)?.toInt() ?? 0,
+    sharesCount: (json['sharesCount'] as num?)?.toInt() ?? 0,
+    likedByMe: (json['likedByMe'] as bool?) ?? false,
+    savedByMe: (json['savedByMe'] as bool?) ?? false,
+    media: ((json['media'] as List?) ?? const [])
+        .map(
+          (item) =>
+              MediaAttachment.fromMap(Map<String, dynamic>.from(item as Map)),
+        )
+        .toList(),
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'authorId': authorId,
-        'author': author,
-        'roleLabel': roleLabel,
-        'eventTitle': eventTitle,
-        'text': text,
-        'createdAt': createdAt,
-        'likes': likes,
-        'commentsCount': commentsCount,
-        'sharesCount': sharesCount,
-        'likedByMe': likedByMe,
-        'savedByMe': savedByMe,
-        'media': media.map((item) => item.toMap()).toList(),
-      };
+    'id': id,
+    'authorId': authorId,
+    'author': author,
+    'roleLabel': roleLabel,
+    'eventTitle': eventTitle,
+    'text': text,
+    'createdAt': createdAt,
+    'likes': likes,
+    'commentsCount': commentsCount,
+    'sharesCount': sharesCount,
+    'likedByMe': likedByMe,
+    'savedByMe': savedByMe,
+    'media': media.map((item) => item.toMap()).toList(),
+  };
 
   TimelinePost copyWith({
     int? likes,
@@ -76,20 +75,19 @@ class TimelinePost {
     bool? likedByMe,
     bool? savedByMe,
     List<MediaAttachment>? media,
-  }) =>
-      TimelinePost(
-        id: id,
-        authorId: authorId,
-        author: author,
-        roleLabel: roleLabel,
-        eventTitle: eventTitle,
-        text: text,
-        createdAt: createdAt,
-        likes: likes ?? this.likes,
-        commentsCount: commentsCount ?? this.commentsCount,
-        sharesCount: sharesCount ?? this.sharesCount,
-        likedByMe: likedByMe ?? this.likedByMe,
-        savedByMe: savedByMe ?? this.savedByMe,
-        media: media ?? this.media,
-      );
+  }) => TimelinePost(
+    id: id,
+    authorId: authorId,
+    author: author,
+    roleLabel: roleLabel,
+    eventTitle: eventTitle,
+    text: text,
+    createdAt: createdAt,
+    likes: likes ?? this.likes,
+    commentsCount: commentsCount ?? this.commentsCount,
+    sharesCount: sharesCount ?? this.sharesCount,
+    likedByMe: likedByMe ?? this.likedByMe,
+    savedByMe: savedByMe ?? this.savedByMe,
+    media: media ?? this.media,
+  );
 }

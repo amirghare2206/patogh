@@ -51,7 +51,7 @@ class _MediaPickerPanelState extends State<MediaPickerPanel> {
           widget.postOrStory
               ? 'حداکثر ۲۰ رسانه؛ ویدئو حداکثر ۲ دقیقه'
               : 'عکس و ویس محدودیت تعداد ندارند؛ ویدئو حداکثر ۱۰ مگابایت',
-          style: const TextStyle(color: Color(0xFF999999), fontSize: 10),
+          style: const TextStyle(color: Color(0xFFADB6CA), fontSize: 10),
         ),
       ),
       if (error != null)
@@ -59,7 +59,7 @@ class _MediaPickerPanelState extends State<MediaPickerPanel> {
           padding: const EdgeInsets.only(top: 6),
           child: Text(
             error!,
-            style: const TextStyle(color: Colors.redAccent, fontSize: 11),
+            style: const TextStyle(color: const Color(0xFFEABBCB), fontSize: 11),
           ),
         ),
       if (widget.items.isNotEmpty) ...[

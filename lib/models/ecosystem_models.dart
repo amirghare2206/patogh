@@ -181,7 +181,9 @@ class BannerItem {
   final String placement;
   final String audience;
   final String actionLabel;
+  final String actionTarget;
   final bool sponsored;
+  final bool active;
   final String? imageAsset;
   final String? imageUrl;
 
@@ -192,7 +194,9 @@ class BannerItem {
     required this.placement,
     required this.audience,
     required this.actionLabel,
+    this.actionTarget = 'events',
     this.sponsored = false,
+    this.active = true,
     this.imageAsset,
     this.imageUrl,
   });

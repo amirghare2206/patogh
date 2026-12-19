@@ -61,12 +61,12 @@ class _AdminPrivateEventPricingPageState
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF181818),
+              color: const Color(0xFF20263B),
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Text(
               'ساخت پیش‌نویس مراسم رایگان است. صاحب مراسم هنگام انتشار دعوت‌نامه هزینه خدمات پاتوق را می‌پردازد. تبلیغ عمومی و Boost فقط با انتخاب صریح صاحب مراسم فعال می‌شود.',
-              style: TextStyle(color: Color(0xFFCCCCCC), height: 1.7),
+              style: TextStyle(color: Color(0xFFE0E4EE), height: 1.7),
             ),
           ),
           const SizedBox(height: 16),
@@ -99,7 +99,7 @@ class _AdminPrivateEventPricingPageState
               return Container(
                 padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF171717),
+                  color: const Color(0xFF20263B),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Text(
@@ -147,6 +147,6 @@ class _AdminPrivateEventPricingPageState
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('تعرفه‌ها در Demo ذخیره شد.')));
+    ).showSnackBar(const SnackBar(content: Text('تعرفه‌ها در نسخه آزمایشی ذخیره شد.')));
   }
 }

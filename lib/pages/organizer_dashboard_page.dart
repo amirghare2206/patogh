@@ -1,86 +1,96 @@
 import 'package:flutter/material.dart';
-import 'package:patogh/pages/create_event_page.dart';
-import 'package:patogh/pages/sponsorship_page.dart';
-import 'package:patogh/pages/reputation_page.dart';
-import 'package:patogh/pages/enterprise_page.dart';
+import 'package:patogh/config/app_config.dart';
 import 'package:patogh/pages/campaigns_page.dart';
+import 'package:patogh/pages/conference_center_page.dart';
+import 'package:patogh/pages/membership_clubs_page.dart';
+import 'package:patogh/pages/create_event_page.dart';
+import 'package:patogh/pages/venue_booking_requests_page.dart';
+import 'package:patogh/pages/enterprise_page.dart';
+import 'package:patogh/pages/professional_public_profile_page.dart';
+import 'package:patogh/pages/professional_profile_edit_page.dart';
+import 'package:patogh/pages/pricing_management_page.dart';
+import 'package:patogh/pages/reputation_page.dart';
+import 'package:patogh/pages/role_reputation_dashboard_page.dart';
+import 'package:patogh/pages/sponsorship_page.dart';
+import 'package:patogh/services/platform_services.dart';
 import 'package:patogh/theme/patogh_theme.dart';
+import 'package:patogh/widgets/role_operations_panel.dart';
+import 'package:patogh/widgets/role_header_card.dart';
+import 'package:patogh/models/user_role.dart';
 
 class OrganizerDashboardPage extends StatelessWidget {
   const OrganizerDashboardPage({super.key});
   @override
   Widget build(BuildContext context) {
-    final metrics = const [
-      ('رویدادهای فعال', '۶'),
-      ('رزرو این ماه', '۱۳۲'),
-      ('فروش', '۲۸.۴ م'),
-      ('میانگین رضایت', '۴.۷'),
-    ];
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'پنل برگزارکننده / آژانس',
-                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
-                ),
+          RoleHeaderCard(
+            role: UserRole.organizer,
+            title: 'پنل برگزارکننده',
+            subtitle: 'ساخت و ارائه رویدادها در دسته‌بندی‌های پاتوق',
+            icon: Icons.campaign_rounded,
+            trailing: IconButton.filledTonal(
+              tooltip: 'ساخت رویداد جدید',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CreateEventPage()),
               ),
-              IconButton.filled(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const CreateEventPage()),
+              icon: const Icon(Icons.add_rounded),
+            ),
+          ),
+          OutlinedButton.icon(
+            onPressed: () {
+              final userId = PlatformServices.currentUserId;
+              if (userId == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('برای نمایش پروفایل عمومی باید به سرور متصل باشی.')),
+                );
+                return;
+              }
+              Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => ProfessionalPublicProfilePage(
+                  userId: userId,
+                  role: 'organizer',
                 ),
-                icon: const Icon(Icons.add_rounded),
-              ),
-            ],
+              ));
+            },
+            icon: const Icon(Icons.public_rounded),
+            label: const Text('مشاهده پروفایل عمومی مجموعه'),
           ),
-          const SizedBox(height: 6),
-          const Text(
-            'ساخت و ارائه رویدادها در دسته‌بندی‌های پاتوق',
-            style: TextStyle(color: Color(0xFFAAAAAA)),
-          ),
+          if (AppConfig.useSupabase) ...[
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const ProfessionalProfileEditPage(role: 'organizer'),
+              )),
+              icon: const Icon(Icons.edit_rounded),
+              label: const Text('ویرایش پروفایل حرفه‌ای برگزارکننده'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const RoleReputationDashboardPage(role: 'organizer'),
+              )),
+              icon: const Icon(Icons.workspace_premium_rounded),
+              label: const Text('اعتبار حرفه‌ای و بازخورد برگزارکننده'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PricingManagementPage(role: 'organizer'))),
+              icon: const Icon(Icons.price_change_rounded),
+              label: const Text('تعرفه خدمات، قیمت رویداد و تخفیف‌ها'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const VenueBookingRequestsPage(incoming: false),
+              )),
+              icon: const Icon(Icons.location_searching_rounded),
+              label: const Text('درخواست‌های مکان و پاسخ میزبان‌ها'),
+            ),
+            const SizedBox(height: 8),
+          ],
           const SizedBox(height: 18),
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            childAspectRatio: 1.8,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            children: metrics
-                .map(
-                  (metric) => Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF181818),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          metric.$2,
-                          style: const TextStyle(
-                            color: PatoghTheme.orange,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          metric.$1,
-                          style: const TextStyle(
-                            color: Color(0xFFAAAAAA),
-                            fontSize: 10,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-                .toList(),
+          const RoleOperationsPanel(
+            role: 'organizer',
+            heading: 'عملیات و رویدادهای تحت مسئولیت',
           ),
           const SizedBox(height: 18),
           const Text(
@@ -88,42 +98,40 @@ class OrganizerDashboardPage extends StatelessWidget {
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 10),
-          _Tool(
-            title: 'اعتبار و بازخورد آژانس',
-            icon: Icons.verified_rounded,
-            page: const ReputationPage(reputationId: 'org-novin'),
-          ),
-          _Tool(
-            title: 'جشنواره و کد تخفیف',
-            icon: Icons.discount_rounded,
-            page: const CampaignsPage(),
-          ),
-          _Tool(
-            title: 'بازار سازمانی B2B / B2E',
-            icon: Icons.apartment_rounded,
-            page: const EnterprisePage(),
-          ),
-          _Tool(
-            title: 'اسپانسرینگ رویداد',
-            icon: Icons.volunteer_activism_rounded,
-            page: const SponsorshipPage(),
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            'وضعیت رویدادها',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 10),
-          const _Status(
-            title: 'پاتوق سفر آخر هفته',
-            status: 'در انتظار تأیید ادمین',
-            color: Color(0xFFFFC36B),
-          ),
-          const _Status(
-            title: 'کارگاه خلاقیت تصویری',
-            status: 'منتشر شده',
-            color: Color(0xFF7BE0A8),
-          ),
+          if (!AppConfig.useSupabase)
+            _Tool(
+              title: 'اعتبار و بازخورد برگزارکننده',
+              icon: Icons.verified_rounded,
+              page: const ReputationPage(reputationId: 'org-novin'),
+            ),
+          if (!AppConfig.useSupabase || AppConfig.batch3ServicesEnabled) ...[
+            _Tool(
+              title: 'مدیریت باشگاه‌ها',
+              icon: Icons.workspace_premium_rounded,
+              page: const MembershipClubsPage(),
+            ),
+            _Tool(
+              title: 'مدیریت همایش و کنفرانس',
+              icon: Icons.co_present_rounded,
+              page: const ConferenceCenterPage(),
+            ),
+            _Tool(
+              title: 'بازار سازمانی B2B / B2E',
+              icon: Icons.apartment_rounded,
+              page: const EnterprisePage(),
+            ),
+            _Tool(
+              title: 'اسپانسرینگ رویداد',
+              icon: Icons.volunteer_activism_rounded,
+              page: const SponsorshipPage(),
+            ),
+          ],
+          if (!AppConfig.useSupabase)
+            _Tool(
+              title: 'جشنواره و کد تخفیف',
+              icon: Icons.discount_rounded,
+              page: const CampaignsPage(),
+            ),
         ],
       ),
     );
@@ -142,7 +150,7 @@ class _Tool extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: const Color(0xFF181818),
+        color: const Color(0xFF20263B),
         borderRadius: BorderRadius.circular(16),
         child: ListTile(
           onTap: () =>
@@ -160,37 +168,3 @@ class _Tool extends StatelessWidget {
   }
 }
 
-class _Status extends StatelessWidget {
-  final String title;
-  final String status;
-  final Color color;
-  const _Status({
-    required this.title,
-    required this.status,
-    required this.color,
-  });
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: const Color(0xFF181818),
-      borderRadius: BorderRadius.circular(18),
-    ),
-    child: Row(
-      children: [
-        const Icon(Icons.event_rounded, color: PatoghTheme.orange),
-        const SizedBox(width: 10),
-        Expanded(child: Text(title)),
-        Text(
-          status,
-          style: TextStyle(
-            color: color,
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
-    ),
-  );
-}

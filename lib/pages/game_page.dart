@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:patogh/config/app_config.dart';
 import 'package:patogh/pages/game_detail_page.dart';
 import 'package:patogh/theme/patogh_theme.dart';
 
@@ -7,47 +8,55 @@ class GamePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final games = <({
-      String title,
-      String subtitle,
-      IconData icon,
-      Color firstColor,
-      Color secondColor,
-      String badge,
-    })>[
-      (
-        title: 'شطرنج آنلاین',
-        subtitle: 'رقابت دونفره، اتاق خصوصی و دعوت از هم‌پاتوقی‌ها',
-        icon: Icons.grid_on_rounded,
-        firstColor: const Color(0xFF6C5CE7),
-        secondColor: const Color(0xFF4834D4),
-        badge: 'دونفره',
-      ),
-      (
-        title: 'دوز',
-        subtitle: 'یک رقابت سریع و ساده با دوستان پاتوق',
-        icon: Icons.close_rounded,
-        firstColor: const Color(0xFFFF7675),
-        secondColor: const Color(0xFFE84393),
-        badge: 'سریع',
-      ),
-      (
-        title: 'مار و پله',
-        subtitle: 'بازی دورهمی چندنفره با اتاق‌های دوستانه',
-        icon: Icons.casino_rounded,
-        firstColor: const Color(0xFF00B894),
-        secondColor: const Color(0xFF00CEC9),
-        badge: 'چندنفره',
-      ),
-      (
-        title: 'تخته نرد',
-        subtitle: 'رقابت کلاسیک آنلاین با دوستان و کاربران پاتوق',
-        icon: Icons.blur_circular_rounded,
-        firstColor: const Color(0xFFFDCB6E),
-        secondColor: const Color(0xFFE17055),
-        badge: 'دونفره',
-      ),
-    ];
+    final games =
+        <
+          ({
+            String title,
+            String subtitle,
+            IconData icon,
+            Color firstColor,
+            Color secondColor,
+            String badge,
+            bool available,
+          })
+        >[
+          (
+            title: 'شطرنج آنلاین',
+            subtitle: 'رقابت دونفره، اتاق خصوصی و دعوت از هم‌پاتوقی‌ها',
+            icon: Icons.grid_on_rounded,
+            firstColor: const Color(0xFF6C5CE7),
+            secondColor: const Color(0xFF4834D4),
+            badge: (AppConfig.isStaging && AppConfig.batch4ServicesEnabled) ? 'فعال' : 'پس از Staging',
+            available: AppConfig.useSupabase && AppConfig.isStaging && AppConfig.batch4ServicesEnabled,
+          ),
+          (
+            title: 'دوز',
+            subtitle: 'یک رقابت سریع و ساده با دوستان پاتوق',
+            icon: Icons.close_rounded,
+            firstColor: const Color(0xFFFF7675),
+            secondColor: const Color(0xFFE84393),
+            badge: 'فعال',
+            available: true,
+          ),
+          (
+            title: 'مار و پله',
+            subtitle: 'بازی دورهمی چندنفره با اتاق‌های دوستانه',
+            icon: Icons.casino_rounded,
+            firstColor: const Color(0xFF00B894),
+            secondColor: const Color(0xFF00CEC9),
+            badge: 'فعال',
+            available: true,
+          ),
+          (
+            title: 'تخته نرد',
+            subtitle: 'رقابت کلاسیک آنلاین با دوستان و کاربران پاتوق',
+            icon: Icons.blur_circular_rounded,
+            firstColor: const Color(0xFFFDCB6E),
+            secondColor: const Color(0xFFE17055),
+            badge: (AppConfig.isStaging && AppConfig.batch4ServicesEnabled) ? 'فعال' : 'پس از Staging',
+            available: AppConfig.useSupabase && AppConfig.isStaging && AppConfig.batch4ServicesEnabled,
+          ),
+        ];
 
     return SafeArea(
       child: ListView(
@@ -84,10 +93,7 @@ class GamePage extends StatelessWidget {
                     SizedBox(height: 2),
                     Text(
                       'بازی کن، رقابت کن و هم‌پاتوقی پیدا کن',
-                      style: TextStyle(
-                        color: PatoghTheme.muted,
-                        fontSize: 11,
-                      ),
+                      style: TextStyle(color: PatoghTheme.muted, fontSize: 11),
                     ),
                   ],
                 ),
@@ -103,10 +109,7 @@ class GamePage extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
-                colors: [
-                  Color(0xFF7C4DFF),
-                  Color(0xFFFF5F8F),
-                ],
+                colors: [Color(0xFF7C4DFF), Color(0xFFFF5F8F)],
               ),
               borderRadius: BorderRadius.circular(28),
               boxShadow: [
@@ -133,7 +136,7 @@ class GamePage extends StatelessWidget {
                       ),
                       SizedBox(height: 7),
                       Text(
-                        'اتاق‌های مشترک و دعوت با کد در حال آماده‌سازی‌اند؛ موتور اجرای قوانین هر بازی هنوز تکمیل نشده است.',
+                        'اتاق‌های مشترک روی سرور ساخته می‌شوند و حرکت‌ها، نوبت‌ها و نتیجه بازی در سمت سرور اعتبارسنجی می‌شوند.',
                         style: TextStyle(
                           color: Colors.white,
                           height: 1.5,
@@ -145,11 +148,7 @@ class GamePage extends StatelessWidget {
                   ),
                 ),
                 SizedBox(width: 10),
-                Icon(
-                  Icons.emoji_events_rounded,
-                  color: Colors.white,
-                  size: 56,
-                ),
+                Icon(Icons.emoji_events_rounded, color: Colors.white, size: 56),
               ],
             ),
           ),
@@ -158,10 +157,7 @@ class GamePage extends StatelessWidget {
 
           const Text(
             'انتخاب بازی',
-            style: TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w900,
-            ),
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
           ),
 
           const SizedBox(height: 12),
@@ -181,26 +177,33 @@ class GamePage extends StatelessWidget {
 
               return InkWell(
                 borderRadius: BorderRadius.circular(26),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => GameDetailPage(
-                        title: game.title,
-                        icon: game.icon,
-                      ),
-                    ),
-                  );
-                },
-                child: Container(
+                onTap: game.available
+                    ? () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => GameDetailPage(
+                              title: game.title,
+                              icon: game.icon,
+                            ),
+                          ),
+                        );
+                      }
+                    : () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('${game.title} پس از تکمیل و آزمون موتور قوانین فعال می‌شود.'),
+                          ),
+                        );
+                      },
+                child: Opacity(
+                  opacity: game.available ? 1 : 0.62,
+                  child: Container(
                   padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topRight,
                       end: Alignment.bottomLeft,
-                      colors: [
-                        game.firstColor,
-                        game.secondColor,
-                      ],
+                      colors: [game.firstColor, game.secondColor],
                     ),
                     borderRadius: BorderRadius.circular(26),
                     boxShadow: [
@@ -243,7 +246,7 @@ class GamePage extends StatelessWidget {
                               game.badge,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 9,
+                                fontSize: 10,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
@@ -290,6 +293,7 @@ class GamePage extends StatelessWidget {
                         ],
                       ),
                     ],
+                  ),
                   ),
                 ),
               );

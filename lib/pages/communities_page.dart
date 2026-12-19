@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:patogh/models/community.dart';
 import 'package:patogh/pages/chat_room_page.dart';
+import 'package:patogh/services/platform_services.dart';
 import 'package:patogh/state/app_state.dart';
 import 'package:patogh/theme/patogh_theme.dart';
 
@@ -33,14 +34,14 @@ class CommunitiesPage extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               'همه کاربران می‌توانند گروه یا کانال بسازند و تعامل را بعد از رویداد ادامه دهند.',
-              style: TextStyle(color: Color(0xFFAAAAAA), fontSize: 12),
+              style: TextStyle(color: Color(0xFFC2C9D9), fontSize: 12),
             ),
             const SizedBox(height: 18),
             ...appState.communities.map(
               (community) => Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 child: Material(
-                  color: const Color(0xFF181818),
+                  color: const Color(0xFF20263B),
                   borderRadius: BorderRadius.circular(20),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(20),
@@ -51,6 +52,7 @@ class CommunitiesPage extends StatelessWidget {
                                 builder: (_) => ChatRoomPage(
                                   roomId: community.id,
                                   title: community.title,
+                                  canPost: community.canPost,
                                 ),
                               ),
                             );
@@ -61,7 +63,7 @@ class CommunitiesPage extends StatelessWidget {
                       child: Row(
                         children: [
                           CircleAvatar(
-                            backgroundColor: const Color(0xFF2A2A2A),
+                            backgroundColor: const Color(0xFF2A314A),
                             child: Icon(
                               community.type == CommunityType.group
                                   ? Icons.groups_rounded
@@ -84,7 +86,7 @@ class CommunitiesPage extends StatelessWidget {
                                 Text(
                                   community.description,
                                   style: const TextStyle(
-                                    color: Color(0xFFAAAAAA),
+                                    color: Color(0xFFC2C9D9),
                                     fontSize: 11,
                                   ),
                                 ),
@@ -99,14 +101,28 @@ class CommunitiesPage extends StatelessWidget {
                               ],
                             ),
                           ),
-                          TextButton(
-                            onPressed: () => appState.toggleCommunityMembership(
-                              community.id,
+                          if (community.joined && const {'owner','admin'}.contains(community.memberRole))
+                            IconButton(
+                              tooltip: 'مدیریت اعضا',
+                              onPressed: () => _manageMembers(context, community),
+                              icon: const Icon(Icons.manage_accounts_rounded, color: PatoghTheme.orange),
                             ),
-                            child: Text(
-                              community.joined ? 'عضو هستی' : 'عضویت',
+                          if (community.memberRole == 'owner')
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 10),
+                              child: Text('مالک', style: TextStyle(color: PatoghTheme.orange, fontWeight: FontWeight.w900)),
+                            )
+                          else
+                            TextButton(
+                              onPressed: () async {
+                                try {
+                                  await appState.toggleCommunityMembership(community.id);
+                                } catch (error) {
+                                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تغییر عضویت انجام نشد: $error')));
+                                }
+                              },
+                              child: Text(community.joined ? 'ترک عضویت' : 'عضویت'),
                             ),
-                          ),
                         ],
                       ),
                     ),
@@ -185,4 +201,75 @@ class CommunitiesPage extends StatelessWidget {
     title.dispose();
     description.dispose();
   }
+  Future<void> _manageMembers(BuildContext context, Community community) async {
+    List<Map<String, dynamic>> members;
+    try {
+      members = await PlatformServices.fetchCommunityMembersV19(community.id);
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('دریافت اعضا انجام نشد: $error')));
+      return;
+    }
+    if (!context.mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(sheetContext).height * .65,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text('اعضای ${community.title}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: members.length,
+                    itemBuilder: (_, index) {
+                      final member = members[index];
+                      final targetId = '${member['user_id'] ?? ''}';
+                      final targetRole = '${member['member_role'] ?? 'member'}';
+                      final isMe = member['is_me'] == true;
+                      if (targetId.isEmpty) return const SizedBox.shrink();
+                      return ListTile(
+                        leading: CircleAvatar(child: Text(targetRole == 'owner' ? 'O' : targetRole == 'admin' ? 'A' : 'M')),
+                        title: Text('${member['name'] ?? 'کاربر پاتوق'}'),
+                        subtitle: Text(targetRole == 'owner' ? 'مالک' : targetRole == 'admin' ? 'مدیر' : 'عضو'),
+                        trailing: isMe || targetRole == 'owner'
+                            ? null
+                            : PopupMenuButton<String>(
+                                onSelected: (action) async {
+                                  try {
+                                    await PlatformServices.manageCommunityMemberV19(
+                                      communityId: community.id,
+                                      targetUserId: targetId,
+                                      action: action,
+                                    );
+                                    final refreshed = await PlatformServices.fetchCommunityMembersV19(community.id);
+                                    setSheetState(() => members = refreshed);
+                                    await appState.refreshSocialV12();
+                                  } catch (error) {
+                                    if (sheetContext.mounted) ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(content: Text('مدیریت عضو انجام نشد: $error')));
+                                  }
+                                },
+                                itemBuilder: (_) => [
+                                  if (community.memberRole == 'owner' && targetRole == 'member') const PopupMenuItem(value: 'promote_admin', child: Text('ارتقا به مدیر')),
+                                  if (community.memberRole == 'owner' && targetRole == 'admin') const PopupMenuItem(value: 'demote_member', child: Text('تبدیل به عضو')),
+                                  if (targetRole == 'member' && (community.memberRole == 'owner' || community.memberRole == 'admin')) const PopupMenuItem(value: 'remove_member', child: Text('حذف از گروه')),
+                                ],
+                              ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
 }

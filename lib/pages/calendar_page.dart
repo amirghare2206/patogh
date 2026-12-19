@@ -48,7 +48,7 @@ class CalendarPage extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: highlighted
                           ? PatoghTheme.orange.withAlpha(45)
-                          : const Color(0xFF181818),
+                          : const Color(0xFF20263B),
                       borderRadius: BorderRadius.circular(10),
                       border: highlighted
                           ? Border.all(color: PatoghTheme.orange)

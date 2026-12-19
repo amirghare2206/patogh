@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout V14 QA source
         uses: actions/checkout@v4
+      - name: Run complete repository preflight suite
+        run: python tool/preflight_all.py
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -36,6 +38,23 @@ jobs:
             "platform-tools" \
             "platforms;android-36" \
             "build-tools;36.0.0"
+
+      - name: Run four-role integration preflights
+        run: |
+          python3 tool/preflight_v14_participant.py
+          python3 tool/preflight_v14_organizer.py
+          python3 tool/preflight_v14_venue.py
+          python3 tool/preflight_v14_coordinator.py
+          python3 tool/preflight_v14_cross_role.py
+          python3 tool/preflight_v15_venue_booking.py
+          python3 tool/preflight_v14_cross_service.py
+          python3 tool/preflight_v19_social.py
+          python3 tool/preflight_v20_direct_messages.py
+          python3 tool/preflight_v21_admin_command_center.py
+          python3 tool/preflight_v22_admin_operations.py
+          python3 tool/preflight_v23_enterprise_admin.py
+          python3 tool/preflight_v24_five_role_integration.py
+          python3 tool/preflight_v15_universal_venues.py
 
       - name: Get dependencies
         run: flutter pub get

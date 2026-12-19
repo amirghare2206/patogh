@@ -7,6 +7,8 @@ class ChatMessage {
   final bool mine;
   final String time;
   final List<MediaAttachment> media;
+  final bool isDeleted;
+  final String? editedAt;
   const ChatMessage({
     this.id = '',
     this.userId,
@@ -14,6 +16,8 @@ class ChatMessage {
     required this.mine,
     required this.time,
     this.media = const [],
+    this.isDeleted = false,
+    this.editedAt,
   });
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -21,6 +25,8 @@ class ChatMessage {
     'text': text,
     'mine': mine,
     'time': time,
+    'isDeleted': isDeleted,
+    'editedAt': editedAt,
   };
   factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
     id: (json['id'] as String?) ?? '',
@@ -28,5 +34,7 @@ class ChatMessage {
     text: (json['text'] as String?) ?? '',
     mine: (json['mine'] as bool?) ?? false,
     time: (json['time'] as String?) ?? '',
+    isDeleted: json['isDeleted'] == true,
+    editedAt: json['editedAt']?.toString(),
   );
 }

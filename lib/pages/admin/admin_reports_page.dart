@@ -1,155 +1,108 @@
 import 'package:flutter/material.dart';
-import 'package:patogh/state/app_state.dart';
+import 'package:patogh/services/platform_services.dart';
 import 'package:patogh/theme/patogh_theme.dart';
 
-class AdminReportsPage extends StatelessWidget {
+class AdminReportsPage extends StatefulWidget {
   const AdminReportsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final metrics = const [
-      ('نرخ پرشدن ظرفیت', 0.82, '۸۲٪'),
-      ('تبدیل بازدید به رزرو', 0.46, '۴۶٪'),
-      ('نرخ حضور واقعی', 0.91, '۹۱٪'),
-      ('رضایت تأییدشده', 0.88, '۴.۶ از ۵'),
-      ('بازگشت کاربران', 0.67, '۶۷٪'),
-      ('همخوانی ادعا با تجربه', 0.90, '۹۰٪'),
-    ];
+  State<AdminReportsPage> createState() => _AdminReportsPageState();
+}
 
+class _AdminReportsPageState extends State<AdminReportsPage> {
+  late Future<Map<String, dynamic>> _report;
+
+  @override
+  void initState() {
+    super.initState();
+    _report = PlatformServices.fetchAdminOverviewV14();
+  }
+
+  void _reload() {
+    setState(() {
+      _report = PlatformServices.fetchAdminOverviewV14();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          const Text(
-            'گزارشات و تحلیل',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'گزارشات عملیاتی',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+                ),
+              ),
+              IconButton(onPressed: _reload, icon: const Icon(Icons.refresh_rounded)),
+            ],
           ),
           const SizedBox(height: 6),
           const Text(
-            'عملکرد مالی، تقاضا، کیفیت، حضور و کمپین‌های پاتوق',
-            style: TextStyle(color: Color(0xFFAAAAAA)),
+            'این گزارش فقط شمارنده‌های واقعی موجود در پایگاه داده را نمایش می‌دهد؛ نرخ‌ها و درآمدهای تأییدنشده حذف شده‌اند.',
+            style: TextStyle(color: Colors.white70, height: 1.6),
           ),
-          const SizedBox(height: 18),
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            childAspectRatio: 1.55,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            children: [
-              _metricCard('درآمد ماه', '۱۲۸.۴ م', Icons.payments_rounded),
-              _metricCard(
-                'تقاضای رویداد',
-                '${appState.eventRequests.length}',
-                Icons.add_task_rounded,
-              ),
-              _metricCard(
-                'کمپین فعال',
-                '${appState.discountCampaigns.where((item) => item.status == 'فعال').length}',
-                Icons.discount_rounded,
-              ),
-              _metricCard(
-                'اسپانسر فعال',
-                '${appState.sponsorships.length}',
-                Icons.volunteer_activism_rounded,
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          ...metrics.map(
-            (metric) => Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          const SizedBox(height: 16),
+          FutureBuilder<Map<String, dynamic>>(
+            future: _report,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (snapshot.hasError) {
+                return _card(
+                  'گزارش در دسترس نیست',
+                  'برای مشاهده گزارش، اتصال سرور و مجوز ادمین را بررسی کن.',
+                  Icons.error_outline_rounded,
+                );
+              }
+              final data = snapshot.data ?? const <String, dynamic>{};
+              return GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                childAspectRatio: 1.55,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text(metric.$1)),
-                      Text(
-                        metric.$3,
-                        style: const TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: metric.$2,
-                    minHeight: 9,
-                    borderRadius: BorderRadius.circular(20),
-                    backgroundColor: const Color(0xFF2A2A2A),
-                    color: PatoghTheme.orange,
-                  ),
+                  _metric('کل کاربران', data['total_users'], Icons.people_rounded),
+                  _metric('رویدادهای منتشرشده', data['published_events'], Icons.event_available_rounded),
+                  _metric('در انتظار بررسی رویداد', data['pending_event_reviews'], Icons.pending_actions_rounded),
+                  _metric('درخواست نقش معلق', data['pending_role_requests'], Icons.fact_check_rounded),
+                  _metric('رزرو فعال', data['active_reservations'], Icons.event_seat_rounded),
+                  _metric('لیست انتظار', data['waitlist_reservations'], Icons.hourglass_bottom_rounded),
+                  _metric('گزارش تخلف باز', data['open_moderation_reports'], Icons.gavel_rounded),
                 ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          _insight(
-            'تقاضای پاسخ‌داده‌نشده',
-            'پاتوق موسیقی، کودک و تیم‌سازی در نمونه داده‌ها بیشترین پتانسیل تبدیل به رویداد را دارند.',
-          ),
-          _insight(
-            'کیفیت موجودیت‌ها',
-            'موتور اعتبار می‌تواند افت امتیاز میزبان/آژانس، شکاف ادعا و تجربه، No-show و روند ماهانه را برای ادمین برجسته کند.',
-          ),
-          _insight(
-            'اسپانسرینگ',
-            'دعوت کاربران برتر باید مرحله‌ای باشد و وقتی ظرفیت واقعی تکمیل شد، ارسال دعوت جدید متوقف شود.',
+              );
+            },
           ),
         ],
       ),
     );
   }
 
-  Widget _metricCard(String title, String value, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: const Color(0xFF181818),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: PatoghTheme.orange),
-          const SizedBox(height: 5),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
-          ),
-          Text(
-            title,
-            style: const TextStyle(color: Color(0xFF999999), fontSize: 9),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _metric(String title, dynamic rawValue, IconData icon) =>
+      _card(title, rawValue is num ? rawValue.toString() : '—', icon);
 
-  Widget _insight(String title, String body) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFF181818),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
-          const SizedBox(height: 5),
-          Text(
-            body,
-            style: const TextStyle(
-              color: Color(0xFFAAAAAA),
-              fontSize: 10,
-              height: 1.6,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _card(String title, String value, IconData icon) => Container(
+    padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(color: PatoghTheme.surface, borderRadius: BorderRadius.circular(18)),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, color: PatoghTheme.orange),
+        const SizedBox(height: 6),
+        Text(value, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+      ],
+    ),
+  );
 }

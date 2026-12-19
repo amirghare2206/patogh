@@ -3,8 +3,19 @@ import 'package:patogh/pages/event_memories_page.dart';
 import 'package:patogh/state/v9_state.dart';
 import 'package:patogh/theme/patogh_theme.dart';
 
-class MemoriesLibraryPage extends StatelessWidget {
+class MemoriesLibraryPage extends StatefulWidget {
   const MemoriesLibraryPage({super.key});
+
+  @override
+  State<MemoriesLibraryPage> createState() => _MemoriesLibraryPageState();
+}
+
+class _MemoriesLibraryPageState extends State<MemoriesLibraryPage> {
+  @override
+  void initState() {
+    super.initState();
+    v9State.loadRemoteData().catchError((_) {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +36,7 @@ class MemoriesLibraryPage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF181818),
+                  color: const Color(0xFF20263B),
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: const Row(
@@ -55,7 +66,7 @@ class MemoriesLibraryPage extends StatelessWidget {
                 (capsule) => Container(
                   margin: const EdgeInsets.only(bottom: 12),
                   child: Material(
-                    color: const Color(0xFF181818),
+                    color: const Color(0xFF20263B),
                     borderRadius: BorderRadius.circular(20),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(20),
@@ -75,7 +86,7 @@ class MemoriesLibraryPage extends StatelessWidget {
                             Row(
                               children: [
                                 const CircleAvatar(
-                                  backgroundColor: Color(0xFF2A2A2A),
+                                  backgroundColor: Color(0xFF2A314A),
                                   child: Icon(
                                     Icons.photo_album_rounded,
                                     color: PatoghTheme.orange,
@@ -96,7 +107,7 @@ class MemoriesLibraryPage extends StatelessWidget {
                                       Text(
                                         '${capsule.eventDateLabel} • ${capsule.eventType}',
                                         style: const TextStyle(
-                                          color: Color(0xFF999999),
+                                          color: Color(0xFFADB6CA),
                                           fontSize: 10,
                                         ),
                                       ),

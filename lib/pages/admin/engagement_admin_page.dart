@@ -21,7 +21,7 @@ class EngagementAdminPage extends StatelessWidget {
               const SizedBox(height: 6),
               const Text(
                 'مدیریت Challenge، Passport، روایت‌های محلی و محتوای مسیر.',
-                style: TextStyle(color: Color(0xFFAAAAAA), fontSize: 11),
+                style: TextStyle(color: Color(0xFFC2C9D9), fontSize: 11),
               ),
               const SizedBox(height: 18),
               Wrap(
@@ -51,7 +51,7 @@ class EngagementAdminPage extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF181818),
+                    color: const Color(0xFF20263B),
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Column(
@@ -79,7 +79,7 @@ class EngagementAdminPage extends StatelessWidget {
                       Text(
                         '${item.placeLabel} • ${item.author}',
                         style: const TextStyle(
-                          color: Color(0xFF999999),
+                          color: Color(0xFFADB6CA),
                           fontSize: 10,
                         ),
                       ),
@@ -118,7 +118,7 @@ class EngagementAdminPage extends StatelessWidget {
               const Text(
                 'Production: روایت‌های تاریخی و محلی باید منبع، صاحب اثر، وضعیت حقوق انتشار، مکان جغرافیایی و وضعیت تأیید تحریریه داشته باشند.',
                 style: TextStyle(
-                  color: Color(0xFF8F8F8F),
+                  color: Color(0xFF9BA5BC),
                   fontSize: 10,
                   height: 1.7,
                 ),

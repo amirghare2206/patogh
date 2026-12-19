@@ -46,18 +46,13 @@ class _InterestsPageState extends State<InterestsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('علایقت را انتخاب کن'),
-      ),
+      appBar: AppBar(title: const Text('علایقت را انتخاب کن')),
       body: ListView(
         padding: const EdgeInsets.all(22),
         children: [
           const Text(
             'برای اینکه پاتوق تجربه بهتری برایت بسازد، حداقل ۳ علاقه انتخاب کن.',
-            style: TextStyle(
-              color: PatoghTheme.muted,
-              height: 1.7,
-            ),
+            style: TextStyle(color: PatoghTheme.muted, height: 1.7),
           ),
           const SizedBox(height: 22),
           GridView.builder(
@@ -74,7 +69,9 @@ class _InterestsPageState extends State<InterestsPage> {
               final item = interests[index];
               final active = selected.contains(item.$2);
               return Material(
-                color: active ? PatoghTheme.orange.withAlpha(35) : PatoghTheme.surface2,
+                color: active
+                    ? PatoghTheme.orange.withAlpha(35)
+                    : PatoghTheme.surface2,
                 borderRadius: BorderRadius.circular(18),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(18),
@@ -89,24 +86,51 @@ class _InterestsPageState extends State<InterestsPage> {
                     padding: const EdgeInsets.all(11),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: active ? PatoghTheme.orange : const Color(0xFF3C426D)),
+                      border: Border.all(
+                        color: active
+                            ? PatoghTheme.orange
+                            : const Color(0xFF414A66),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Row(children: [
-                          Text(item.$1, style: const TextStyle(fontSize: 25)),
-                          const Spacer(),
-                          Icon(active ? Icons.check_circle_rounded : Icons.circle_outlined,
-                            size: 18, color: active ? PatoghTheme.orange : PatoghTheme.muted),
-                        ]),
+                        Row(
+                          children: [
+                            Text(item.$1, style: const TextStyle(fontSize: 25)),
+                            const Spacer(),
+                            Icon(
+                              active
+                                  ? Icons.check_circle_rounded
+                                  : Icons.circle_outlined,
+                              size: 18,
+                              color: active
+                                  ? PatoghTheme.orange
+                                  : PatoghTheme.muted,
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: 5),
-                        Text(item.$2, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                        Text(
+                          item.$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 12,
+                          ),
+                        ),
                         const SizedBox(height: 3),
-                        Text(item.$3, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: PatoghTheme.muted, fontSize: 9)),
+                        Text(
+                          item.$3,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: PatoghTheme.muted,
+                            fontSize: 10,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -115,24 +139,24 @@ class _InterestsPageState extends State<InterestsPage> {
             },
           ),
           const SizedBox(height: 10),
-          Text('انتخاب‌شده: ${selected.length}', style: const TextStyle(color: PatoghTheme.muted)),
+          Text(
+            'انتخاب‌شده: ${selected.length}',
+            style: const TextStyle(color: PatoghTheme.muted),
+          ),
           const SizedBox(height: 30),
           FilledButton(
             onPressed: selected.length >= 3
                 ? () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => PersonalityTestPage(
-                          interests: selected.toList(),
-                        ),
+                        builder: (_) =>
+                            PersonalityTestPage(interests: selected.toList()),
                       ),
                     );
                   }
                 : null,
             child: Text(
-              selected.length >= 3
-                  ? 'ادامه'
-                  : 'حداقل ۳ علاقه انتخاب کن',
+              selected.length >= 3 ? 'ادامه' : 'حداقل ۳ علاقه انتخاب کن',
             ),
           ),
         ],

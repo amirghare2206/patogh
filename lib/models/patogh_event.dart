@@ -9,6 +9,8 @@ class PatoghEvent {
   final String time;
   final String area;
   final String exactLocationNote;
+  final String? venueId;
+  final String? venueSpaceId;
   final int price;
   final int capacity;
   final int reserved;
@@ -16,6 +18,7 @@ class PatoghEvent {
   final bool discounted;
   final int discountPercent;
   final String description;
+  final String lifecycleStatus;
   final List<String> participants;
   final List<String> tags;
   final List<Color> gradient;
@@ -30,6 +33,8 @@ class PatoghEvent {
     required this.time,
     required this.area,
     required this.exactLocationNote,
+    this.venueId,
+    this.venueSpaceId,
     required this.price,
     required this.capacity,
     required this.reserved,
@@ -37,6 +42,7 @@ class PatoghEvent {
     required this.discounted,
     required this.discountPercent,
     required this.description,
+    this.lifecycleStatus = 'booking_open',
     required this.participants,
     required this.tags,
     required this.gradient,
@@ -61,6 +67,8 @@ class PatoghEvent {
       time: (map['time_label'] as String?) ?? '',
       area: (map['area'] as String?) ?? 'مشهد',
       exactLocationNote: (map['exact_location_note'] as String?) ?? '',
+      venueId: map['venue_id']?.toString(),
+      venueSpaceId: map['venue_space_id']?.toString(),
       price: (map['price'] as num?)?.toInt() ?? 0,
       capacity: (map['capacity'] as num?)?.toInt() ?? 0,
       reserved: (map['reserved_count'] as num?)?.toInt() ?? 0,
@@ -68,6 +76,7 @@ class PatoghEvent {
       discounted: (map['discounted'] as bool?) ?? false,
       discountPercent: (map['discount_percent'] as num?)?.toInt() ?? 0,
       description: (map['description'] as String?) ?? '',
+      lifecycleStatus: (map['lifecycle_status'] as String?) ?? 'booking_open',
       participants: List<String>.from(
         (map['participants'] as List?) ?? const <String>[],
       ),
@@ -97,7 +106,9 @@ class PatoghEvent {
       'description': description,
       'participants': participants,
       'tags': tags,
-      'published': true,
+      'published': false,
+      'lifecycle_status': 'draft',
+      'approval_status': 'draft',
     };
   }
 
@@ -135,7 +146,7 @@ class PatoghEvent {
         );
       default:
         return (
-          const [Color(0xFF486B52), Color(0xFF1B1B1B)],
+          const [Color(0xFF486B52), Color(0xFF20263B)],
           Icons.groups_rounded,
         );
     }

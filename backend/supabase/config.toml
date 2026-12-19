@@ -1,0 +1,27 @@
+
+[functions.process-occasion-reminders]
+verify_jwt = false
+
+[functions.push-send]
+verify_jwt = false
+
+[functions.sync-calendar-feeds]
+verify_jwt = false
+
+[functions.payment-create]
+verify_jwt = true
+
+[functions.payment-callback]
+verify_jwt = false
+
+[functions.payment-status]
+verify_jwt = true
+
+[functions.payment-verify]
+verify_jwt = true
+
+[functions.expire-payment-intents]
+verify_jwt = false
+
+[functions.patogh-assistant]
+verify_jwt = true

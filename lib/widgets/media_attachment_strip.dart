@@ -48,7 +48,7 @@ class MediaAttachmentStrip extends StatelessWidget {
       width: 150,
       height: height,
       decoration: BoxDecoration(
-        color: const Color(0xFF242424),
+        color: const Color(0xFF2A314A),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Center(child: Icon(icon, size: 42)),

@@ -15,14 +15,10 @@ Future<void> bootstrapPatogh() async {
 
   try {
     startupState.setStage('دارم سرویس‌های پاتوق را آماده می‌کنم...');
-    await PlatformServices.initialize().timeout(
-      const Duration(seconds: 20),
-    );
+    await PlatformServices.initialize().timeout(const Duration(seconds: 20));
 
     startupState.setStage('دارم اطلاعات اولیه پاتوق را بارگذاری می‌کنم...');
-    await appState.init().timeout(
-      const Duration(seconds: 60),
-    );
+    await appState.init().timeout(const Duration(seconds: 60));
 
     startupState.ready();
   } on TimeoutException catch (error, stackTrace) {
@@ -70,6 +66,10 @@ String _humanizeStartupError(Object error) {
     return 'سرور اطلاعات پاتوق پاسخ مورد انتظار را نداد';
   }
 
+  if (raw.contains('PRODUCTION_CONFIGURATION_INVALID')) {
+    return 'تنظیمات اتصال نسخه عمومی پاتوق کامل نیست';
+  }
+
   if (raw.contains('AuthException') ||
       raw.contains('authentication') ||
       raw.contains('AUTH_BACKEND_NOT_CONFIGURED')) {
@@ -90,10 +90,7 @@ String _safeDetails(Object error) {
     RegExp(r'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'),
     '[کلید حذف شد]',
   );
-  raw = raw.replaceAll(
-    RegExp(r'https?://[^\s]+'),
-    '[آدرس سرویس حذف شد]',
-  );
+  raw = raw.replaceAll(RegExp(r'https?://[^\s]+'), '[آدرس سرویس حذف شد]');
 
   if (raw.length > 2400) {
     raw = '${raw.substring(0, 2400)}\n...';

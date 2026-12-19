@@ -147,7 +147,11 @@ class _HelpSection extends StatelessWidget {
   final IconData icon;
   final String title;
   final String body;
-  const _HelpSection({required this.icon, required this.title, required this.body});
+  const _HelpSection({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
 
   @override
   Widget build(BuildContext context) {

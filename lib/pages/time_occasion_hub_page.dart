@@ -1,12 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:patogh/config/app_config.dart';
 import 'package:patogh/models/v11_models.dart';
 import 'package:patogh/pages/create_event_page.dart';
 import 'package:patogh/pages/memorial_center_page.dart';
 import 'package:patogh/state/v11_state.dart';
 import 'package:patogh/theme/patogh_theme.dart';
 
-class TimeOccasionHubPage extends StatelessWidget {
+class TimeOccasionHubPage extends StatefulWidget {
   const TimeOccasionHubPage({super.key});
+
+  @override
+  State<TimeOccasionHubPage> createState() => _TimeOccasionHubPageState();
+}
+
+class _TimeOccasionHubPageState extends State<TimeOccasionHubPage> {
+  @override
+  void initState() {
+    super.initState();
+    v11State.loadTimeData().catchError((_) {});
+    v11State.loadMemorials().catchError((_) {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +68,7 @@ class _TodayTab extends StatelessWidget {
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF4A2C19), Color(0xFF171717)],
+                  colors: [Color(0xFF4A2C19), Color(0xFF20263B)],
                 ),
                 borderRadius: BorderRadius.circular(24),
               ),
@@ -80,19 +93,31 @@ class _TodayTab extends StatelessWidget {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 10),
-            ...v11State.occasions
+            if (v11State.timeDataLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (v11State.timeDataError != null)
+              Text('دریافت تقویم ناموفق بود: ${v11State.timeDataError}')
+            else if (v11State.occasions
                 .where((item) => v11State.enabledLayers.contains(item.layer))
-                .take(4)
-                .map((item) => _occasionCard(item)),
+                .isEmpty)
+              const Text('هنوز مناسبتی در تقویم پاتوق ثبت نشده است.')
+            else
+              ...v11State.occasions
+                  .where((item) => v11State.enabledLayers.contains(item.layer))
+                  .take(4)
+                  .map((item) => _occasionCard(item)),
             const SizedBox(height: 18),
             const Text(
               'پیشنهاد موتور فرصت',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 10),
-            ...v11State.opportunities
-                .take(2)
-                .map((item) => _opportunityCard(context, item)),
+            if (v11State.opportunities.isEmpty)
+              const Text('در حال حاضر فرصت تأییدشده‌ای برای نمایش وجود ندارد.')
+            else
+              ...v11State.opportunities
+                  .take(2)
+                  .map((item) => _opportunityCard(context, item)),
           ],
         );
       },
@@ -118,14 +143,14 @@ class _LayersTab extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               'هر لایه را می‌توانی روشن یا خاموش کنی. تاریخ‌های پویا در Production از منبع سروری معتبر به‌روزرسانی می‌شوند.',
-              style: TextStyle(color: Color(0xFFAAAAAA), height: 1.6),
+              style: TextStyle(color: Color(0xFFC2C9D9), height: 1.6),
             ),
             const SizedBox(height: 14),
             ...PatoghCalendarLayer.values.map(
               (layer) => Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: Material(
-                  color: const Color(0xFF181818),
+                  color: const Color(0xFF20263B),
                   borderRadius: BorderRadius.circular(18),
                   child: SwitchListTile(
                     value: v11State.enabledLayers.contains(layer),
@@ -187,15 +212,19 @@ class _PersonalTab extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               'تولد، سالگرد، مناسبت خانوادگی یا هر تاریخ دلخواه؛ با یادآور برای خودت یا حلقه‌ات.',
-              style: TextStyle(color: Color(0xFFAAAAAA), height: 1.6),
+              style: TextStyle(color: Color(0xFFC2C9D9), height: 1.6),
             ),
             const SizedBox(height: 14),
+            if (v11State.timeDataLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (v11State.personalOccasions.isEmpty)
+              const Text('هنوز مناسبتی ثبت نکرده‌ای.'),
             ...v11State.personalOccasions.map(
               (item) => Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF181818),
+                  color: const Color(0xFF20263B),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(
@@ -224,7 +253,7 @@ class _PersonalTab extends StatelessWidget {
                     Text(
                       '${item.occasionType} • ${item.audience.label}',
                       style: const TextStyle(
-                        color: Color(0xFFBBBBBB),
+                        color: Color(0xFFD0D5E2),
                         fontSize: 11,
                       ),
                     ),
@@ -232,7 +261,7 @@ class _PersonalTab extends StatelessWidget {
                     Text(
                       'یادآورها: ${item.reminderLabels.join('، ')}',
                       style: const TextStyle(
-                        color: Color(0xFF8F8F8F),
+                        color: Color(0xFF9BA5BC),
                         fontSize: 10,
                       ),
                     ),
@@ -243,9 +272,9 @@ class _PersonalTab extends StatelessWidget {
                           const Chip(label: Text('پیشنهاد رویداد')),
                         const Spacer(),
                         TextButton.icon(
-                          onPressed: () => v11State.scheduleDemoReminder(item),
+                          onPressed: () => v11State.scheduleReminder(item),
                           icon: const Icon(Icons.notifications_active_rounded),
-                          label: const Text('ثبت یادآور'),
+                          label: const Text('تنظیم یادآور'),
                         ),
                       ],
                     ),
@@ -296,24 +325,31 @@ class _OpportunitiesTab extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               'مناسبت + تقاضا + فصل + مسابقه + ظرفیت خالی میزبان = پیشنهاد آماده برای ساخت رویداد.',
-              style: TextStyle(color: Color(0xFFAAAAAA), height: 1.6),
+              style: TextStyle(color: Color(0xFFC2C9D9), height: 1.6),
             ),
             const SizedBox(height: 14),
-            ...v11State.opportunities.map(
-              (item) => _opportunityCard(context, item),
-            ),
+            if (v11State.timeDataLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (v11State.opportunities.isEmpty)
+              const Text('فرصت فعالی در سرور ثبت نشده است.')
+            else
+              ...v11State.opportunities.map(
+                (item) => _opportunityCard(context, item),
+              ),
             const SizedBox(height: 18),
             const Text(
               'فیدهای ورزشی و فصلی',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 10),
+            if (v11State.moments.isEmpty)
+              const Text('فید ورزشی یا فصلی متصل و به‌روز در دسترس نیست.'),
             ...v11State.moments.map(
               (item) => Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF181818),
+                  color: const Color(0xFF20263B),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Column(
@@ -327,7 +363,7 @@ class _OpportunitiesTab extends StatelessWidget {
                     Text(
                       item.dateLabel,
                       style: const TextStyle(
-                        color: Color(0xFFAAAAAA),
+                        color: Color(0xFFC2C9D9),
                         fontSize: 11,
                       ),
                     ),
@@ -363,7 +399,7 @@ Widget _occasionCard(CalendarOccasion item) {
     margin: const EdgeInsets.only(bottom: 10),
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: const Color(0xFF181818),
+      color: const Color(0xFF20263B),
       borderRadius: BorderRadius.circular(18),
     ),
     child: Column(
@@ -381,7 +417,7 @@ Widget _occasionCard(CalendarOccasion item) {
             ),
             Text(
               item.layer.label,
-              style: const TextStyle(fontSize: 9, color: Color(0xFFAAAAAA)),
+              style: const TextStyle(fontSize: 10, color: Color(0xFFC2C9D9)),
             ),
           ],
         ),
@@ -394,7 +430,7 @@ Widget _occasionCard(CalendarOccasion item) {
         Text(
           item.description,
           style: const TextStyle(
-            color: Color(0xFFBBBBBB),
+            color: Color(0xFFD0D5E2),
             height: 1.5,
             fontSize: 11,
           ),
@@ -414,7 +450,7 @@ Widget _opportunityCard(BuildContext context, EventOpportunity item) {
     margin: const EdgeInsets.only(bottom: 10),
     padding: const EdgeInsets.all(15),
     decoration: BoxDecoration(
-      color: const Color(0xFF181818),
+      color: const Color(0xFF20263B),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Column(
@@ -440,12 +476,12 @@ Widget _opportunityCard(BuildContext context, EventOpportunity item) {
         const SizedBox(height: 7),
         Text(
           item.reason,
-          style: const TextStyle(color: Color(0xFFAAAAAA), fontSize: 11),
+          style: const TextStyle(color: Color(0xFFC2C9D9), fontSize: 11),
         ),
         const SizedBox(height: 7),
         Text(
           '${item.locationLabel} • ${item.demandCount} متقاضی • ${item.matchingHosts} میزبان مناسب',
-          style: const TextStyle(color: Color(0xFF888888), fontSize: 10),
+          style: const TextStyle(color: Color(0xFF9BA5BC), fontSize: 10),
         ),
         const SizedBox(height: 10),
         FilledButton.icon(
@@ -464,6 +500,7 @@ Future<void> _addPersonalOccasion(BuildContext context) async {
   final date = TextEditingController();
   final type = TextEditingController(text: 'تولد / سالگرد');
   var audience = OccasionAudience.private;
+  String? circleId;
   var suggest = true;
   var notifyAudience = false;
 
@@ -485,8 +522,27 @@ Future<void> _addPersonalOccasion(BuildContext context) async {
                   const SizedBox(height: 10),
                   TextField(
                     controller: date,
+                    readOnly: true,
+                    onTap: () async {
+                      final selected = await showDatePicker(
+                        context: context,
+                        initialDate: DateTime.now(),
+                        firstDate: DateTime(1900),
+                        lastDate: DateTime(2100),
+                        helpText: 'تاریخ مناسبت را انتخاب کن',
+                      );
+                      if (selected != null) {
+                        date.text =
+                            '${selected.year.toString().padLeft(4, '0')}-'
+                            '${selected.month.toString().padLeft(2, '0')}-'
+                            '${selected.day.toString().padLeft(2, '0')}';
+                        setLocalState(() {});
+                      }
+                    },
                     decoration: const InputDecoration(
-                      labelText: 'تاریخ / توضیح زمان',
+                      labelText: 'تاریخ مناسبت',
+                      hintText: 'انتخاب تاریخ',
+                      suffixIcon: Icon(Icons.calendar_month_rounded),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -497,10 +553,15 @@ Future<void> _addPersonalOccasion(BuildContext context) async {
                   const SizedBox(height: 10),
                   DropdownButtonFormField<OccasionAudience>(
                     initialValue: audience,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'چه کسانی ببینند؟',
+                      helperText: AppConfig.useSupabase
+                          ? 'در حالت متصل، اشتراک فقط با حلقه‌ای که مالک آن هستی فعال است.'
+                          : null,
                     ),
-                    items: OccasionAudience.values
+                    items: (AppConfig.useSupabase
+                            ? const [OccasionAudience.private, OccasionAudience.circle]
+                            : OccasionAudience.values)
                         .map(
                           (item) => DropdownMenuItem(
                             value: item,
@@ -509,9 +570,49 @@ Future<void> _addPersonalOccasion(BuildContext context) async {
                         )
                         .toList(),
                     onChanged: (value) {
-                      if (value != null) setLocalState(() => audience = value);
+                      if (value != null) {
+                        setLocalState(() {
+                          audience = value;
+                          if (value != OccasionAudience.circle) {
+                            circleId = null;
+                            notifyAudience = false;
+                          }
+                        });
+                      }
                     },
                   ),
+                  if (audience == OccasionAudience.circle) ...[
+                    const SizedBox(height: 10),
+                    if (v11State.circles.isEmpty)
+                      const Align(
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          'هنوز حلقه‌ای که مالک آن باشی ثبت نشده است. ابتدا یک حلقه بساز.',
+                          style: TextStyle(color: const Color(0xFFEEDCA6), fontSize: 11),
+                        ),
+                      )
+                    else
+                      DropdownButtonFormField<String>(
+                        initialValue: circleId,
+                        decoration: const InputDecoration(
+                          labelText: 'انتخاب حلقه',
+                          helperText: 'فقط اعضای پذیرفته‌شده این حلقه به مناسبت دسترسی خواهند داشت.',
+                        ),
+                        items: v11State.circles.map((circle) {
+                          final id = circle['id']?.toString() ?? '';
+                          final title = circle['title']?.toString() ?? 'حلقه';
+                          final count = (circle['member_count'] as num?)?.toInt() ?? 0;
+                          return DropdownMenuItem(
+                            value: id,
+                            child: Text('$title • $count عضو'),
+                          );
+                        }).toList(),
+                        onChanged: (value) => setLocalState(() {
+                          circleId = value;
+                          if (value == null) notifyAudience = false;
+                        }),
+                      ),
+                  ],
                   SwitchListTile(
                     value: suggest,
                     onChanged: (value) => setLocalState(() => suggest = value),
@@ -519,11 +620,20 @@ Future<void> _addPersonalOccasion(BuildContext context) async {
                   ),
                   SwitchListTile(
                     value: notifyAudience,
-                    onChanged: (value) =>
-                        setLocalState(() => notifyAudience = value),
+                    onChanged: audience != OccasionAudience.circle ||
+                            circleId == null ||
+                            (AppConfig.useSupabase && v11State.circles.isEmpty)
+                        ? null
+                        : (value) =>
+                            setLocalState(() => notifyAudience = value),
                     title: const Text(
-                      'در زمان انتخابی به حلقه مجاز هم یادآوری کن',
+                      'برای اعضای مجاز حلقه هم یادآوری ارسال کن',
                     ),
+                    subtitle: AppConfig.useSupabase
+                        ? const Text('فقط اعضایی اعلان می‌گیرند که خودشان یادآوری مناسبت‌های صاحب حلقه را فعال کرده باشند.')
+                        : audience == OccasionAudience.private
+                            ? const Text('برای مناسبت خصوصی، یادآور فقط برای خودت ثبت می‌شود.')
+                            : null,
                   ),
                 ],
               ),
@@ -551,6 +661,7 @@ Future<void> _addPersonalOccasion(BuildContext context) async {
                     ],
                     suggestEvents: suggest,
                     notifyAudience: notifyAudience,
+                    circleId: circleId,
                   );
                   if (dialogContext.mounted) Navigator.pop(dialogContext);
                 },

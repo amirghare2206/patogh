@@ -150,7 +150,7 @@ class EventOpportunity {
   });
 }
 
-enum MemorialStatus { pending, verified, archived }
+enum MemorialStatus { pending, verified, archived, rejected }
 
 enum MemorialVisibility { familyOnly, invited, public }
 

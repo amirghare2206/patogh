@@ -23,9 +23,9 @@ extension UserRoleX on UserRole {
       case UserRole.venue:
         return 'کسب‌وکار میزبان';
       case UserRole.coordinator:
-        return 'مدیر و هماهنگ‌کننده رویداد';
+        return 'هماهنگ‌کننده / لیدر رویداد';
       case UserRole.organizer:
-        return 'برگزارکننده / آژانس';
+        return 'برگزارکننده';
       case UserRole.admin:
         return 'ادمین پاتوق';
     }

@@ -76,3 +76,11 @@ _startup_patch/
 
 # Generated Kotlin state
 /android/.kotlin/
+
+# Local SDK and generated Python cache
+android/local.properties
+__pycache__/
+*.pyc
+
+# Generated Firebase Web Messaging config (public values from CI secrets)
+/web/firebase-config.js

@@ -195,10 +195,7 @@ class _InfoCard extends StatelessWidget {
   final String title;
   final Widget child;
 
-  const _InfoCard({
-    required this.title,
-    required this.child,
-  });
+  const _InfoCard({required this.title, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -233,10 +230,7 @@ class _StatusChip extends StatelessWidget {
   final String label;
   final bool ok;
 
-  const _StatusChip({
-    required this.label,
-    required this.ok,
-  });
+  const _StatusChip({required this.label, required this.ok});
 
   @override
   Widget build(BuildContext context) {

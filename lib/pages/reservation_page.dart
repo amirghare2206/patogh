@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:patogh/config/app_config.dart';
 import 'package:patogh/models/patogh_event.dart';
+import 'package:patogh/models/v8_models.dart';
 import 'package:patogh/pages/category_events_page.dart';
 import 'package:patogh/pages/event_detail_page.dart';
+import 'package:patogh/pages/iran_location_picker_page.dart';
 import 'package:patogh/pages/event_request_page.dart';
 import 'package:patogh/pages/reservation_reminder_page.dart';
 import 'package:patogh/state/app_state.dart';
@@ -94,17 +97,48 @@ class _ReservationPageState extends State<ReservationPage> {
   Widget _location() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 4, 22, 14),
-      child: Row(
-        children: [
-          const Icon(Icons.location_on_outlined, color: PatoghTheme.blue),
-          const SizedBox(width: 6),
-          Text(
-            'شهر ${appState.profile?.city ?? 'مشهد'}',
-            style: const TextStyle(color: PatoghTheme.blue, fontSize: 13),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: _pickLocation,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(
+            children: [
+              const Icon(Icons.location_on_outlined, color: PatoghTheme.blue),
+              const SizedBox(width: 6),
+              Text(
+                'شهر ${appState.selectedCity}',
+                style: const TextStyle(color: PatoghTheme.blue, fontSize: 13),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.expand_more_rounded, color: PatoghTheme.blue, size: 18),
+            ],
           ),
-        ],
+        ),
       ),
     );
+  }
+
+  Future<void> _pickLocation() async {
+    final choice = await Navigator.of(context).push<LocationChoice>(
+      MaterialPageRoute(
+        builder: (_) => IranLocationPickerPage(
+          initialProvince: appState.selectedProvince,
+          initialCity: appState.selectedCity,
+        ),
+      ),
+    );
+    if (choice != null) {
+      await appState.setSelectedLocation(choice.province, choice.city);
+    }
+  }
+
+  bool _matchesSelectedCity(PatoghEvent event) {
+    final city = appState.selectedCity.trim();
+    if (city.isEmpty || city == 'همه') return true;
+    final area = event.area.replaceAll('ي', 'ی').replaceAll('ك', 'ک').trim();
+    final normalizedCity = city.replaceAll('ي', 'ی').replaceAll('ك', 'ک').trim();
+    return area.contains(normalizedCity);
   }
 
   Widget _scopeFilters() {
@@ -180,6 +214,9 @@ class _ReservationPageState extends State<ReservationPage> {
   }
 
   Widget _eventRequestShortcut() {
+    if (AppConfig.useSupabase && !AppConfig.batch1ServicesEnabled) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
       child: OutlinedButton.icon(
@@ -195,9 +232,9 @@ class _ReservationPageState extends State<ReservationPage> {
   }
 
   Widget _hero() {
-    final featured = appState.events.length > 1
-        ? appState.events[1]
-        : appState.events.first;
+    final cityEvents = appState.events.where(_matchesSelectedCity).toList();
+    if (cityEvents.isEmpty) return const SizedBox.shrink();
+    final featured = cityEvents.length > 1 ? cityEvents[1] : cityEvents.first;
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
       child: EventCard(event: featured, onTap: () => _openEvent(featured)),
@@ -261,6 +298,24 @@ class _ReservationPageState extends State<ReservationPage> {
   }
 
   Widget _categories() {
+    final activeCategories = appState.categories
+        .where((category) => category.isActive)
+        .toList();
+    if (activeCategories.isEmpty) {
+      return const SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(28),
+            child: Text(
+              'در حال حاضر دسته فعالی برای نمایش وجود ندارد. کمی بعد دوباره تلاش کن.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xFFC2C9D9), height: 1.7),
+            ),
+          ),
+        ),
+      );
+    }
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
       sliver: SliverGrid(
@@ -272,9 +327,6 @@ class _ReservationPageState extends State<ReservationPage> {
         ),
         delegate: SliverChildBuilderDelegate(
           (context, index) {
-            final activeCategories = appState.categories
-                .where((category) => category.isActive)
-                .toList();
             final category = activeCategories[index];
             return CategoryCard(
               category: category,
@@ -287,9 +339,7 @@ class _ReservationPageState extends State<ReservationPage> {
               },
             );
           },
-          childCount: appState.categories
-              .where((category) => category.isActive)
-              .length,
+          childCount: activeCategories.length,
         ),
       ),
     );
@@ -304,7 +354,7 @@ class _ReservationPageState extends State<ReservationPage> {
         child: Center(
           child: Text(
             'موردی پیدا نشد.',
-            style: TextStyle(color: Color(0xFFAAAAAA)),
+            style: TextStyle(color: Color(0xFFC2C9D9)),
           ),
         ),
       );
@@ -355,7 +405,7 @@ class _ReservationPageState extends State<ReservationPage> {
               style: TextStyle(
                 color: reserved
                     ? const Color(0xFF8DDFB9)
-                    : const Color(0xFFFFC36B),
+                    : const Color(0xFFEEDCA6),
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -373,6 +423,7 @@ class _ReservationPageState extends State<ReservationPage> {
 
   List<PatoghEvent> _filteredEvents() {
     var list = appState.events.where((event) {
+      if (!_matchesSelectedCity(event)) return false;
       final q = query.trim();
       if (q.isEmpty) return true;
       return event.title.contains(q) ||

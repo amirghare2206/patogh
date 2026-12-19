@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:patogh/models/media_attachment.dart';
 import 'package:patogh/models/user_role.dart';
 import 'package:patogh/services/media_service.dart';
+import 'package:patogh/services/platform_services.dart';
 import 'package:patogh/state/app_state.dart';
 import 'package:patogh/theme/patogh_theme.dart';
 import 'package:patogh/widgets/media_attachment_strip.dart';
@@ -12,6 +13,7 @@ class StoriesPage extends StatelessWidget {
   bool get canCreate =>
       appState.role == UserRole.venue ||
       appState.role == UserRole.organizer ||
+      appState.role == UserRole.coordinator ||
       appState.role == UserRole.admin;
 
   @override
@@ -106,7 +108,7 @@ class StoriesPage extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF332417), Color(0xFF171717)],
+                    colors: [Color(0xFF332417), Color(0xFF20263B)],
                   ),
                   borderRadius: BorderRadius.circular(22),
                 ),
@@ -137,7 +139,7 @@ class StoriesPage extends StatelessWidget {
                               Text(
                                 story.subtitle,
                                 style: const TextStyle(
-                                  color: Color(0xFFBBBBBB),
+                                  color: Color(0xFFD0D5E2),
                                   fontSize: 12,
                                 ),
                               ),
@@ -151,6 +153,18 @@ class StoriesPage extends StatelessWidget {
                             ],
                           ),
                         ),
+                        if (story.ownerId == PlatformServices.currentUserId)
+                          PopupMenuButton<String>(
+                            onSelected: (value) async {
+                              if (value != 'delete') return;
+                              try {
+                                await appState.deleteMyStory(story.id);
+                              } catch (error) {
+                                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('حذف استوری انجام نشد: $error')));
+                              }
+                            },
+                            itemBuilder: (_) => const [PopupMenuItem(value: 'delete', child: Text('حذف استوری'))],
+                          ),
                       ],
                     ),
                     if (story.media.isNotEmpty) ...[

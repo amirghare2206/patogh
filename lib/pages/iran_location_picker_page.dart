@@ -84,12 +84,12 @@ class _IranLocationPickerPageState extends State<IranLocationPickerPage> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFF181818),
+              color: const Color(0xFF20263B),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Text(
               '$province • ${IranLocations.citiesFor(province).length} شهر/مرکز شهری در کاتالوگ آفلاین',
-              style: const TextStyle(color: Color(0xFFAAAAAA), fontSize: 11),
+              style: const TextStyle(color: Color(0xFFC2C9D9), fontSize: 11),
             ),
           ),
           const SizedBox(height: 10),
@@ -99,7 +99,7 @@ class _IranLocationPickerPageState extends State<IranLocationPickerPage> {
               child: Material(
                 color: item == city
                     ? const Color(0xFF2A2119)
-                    : const Color(0xFF171717),
+                    : const Color(0xFF20263B),
                 borderRadius: BorderRadius.circular(16),
                 child: ListTile(
                   onTap: () => setState(() => city = item),

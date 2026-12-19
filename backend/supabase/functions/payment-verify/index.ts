@@ -1,38 +1,20 @@
-import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+// Legacy compatibility endpoint. Client-supplied amount/reference verification is intentionally removed.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-serve(async (req) => {
-  const body = await req.json();
-
-  const providerUrl = Deno.env.get("PAYMENT_PROVIDER_VERIFY_URL");
-  const merchantId = Deno.env.get("PAYMENT_MERCHANT_ID");
-
-  if (!providerUrl || !merchantId) {
-    return new Response(
-      JSON.stringify({ error: "PAYMENT_PROVIDER_NOT_CONFIGURED" }),
-      { status: 503, headers: { "content-type": "application/json" } },
-    );
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return new Response(JSON.stringify({ error: "METHOD_NOT_ALLOWED" }), { status: 405 });
+  const authorization = req.headers.get("authorization") ?? "";
+  if (!authorization.startsWith("Bearer ")) return new Response(JSON.stringify({ error: "AUTH_REQUIRED" }), { status: 401 });
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!;
+    const client = createClient(url, anon, { global: { headers: { Authorization: authorization } } });
+    const { data, error } = await client.auth.getUser();
+    if (error || !data.user) return new Response(JSON.stringify({ error: "AUTH_REQUIRED" }), { status: 401 });
+    return new Response(JSON.stringify({ error: "CLIENT_VERIFICATION_REMOVED", next: "Use payment-callback and payment-status with intent_id." }), {
+      status: 410, headers: { "content-type": "application/json; charset=utf-8" },
+    });
+  } catch {
+    return new Response(JSON.stringify({ error: "PAYMENT_STATUS_UNAVAILABLE" }), { status: 503 });
   }
-
-  const response = await fetch(providerUrl, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      merchant_id: merchantId,
-      reference: body.reference,
-      amount: body.amount,
-    }),
-  });
-
-  const result = await response.json();
-
-  return new Response(
-    JSON.stringify({
-      verified: response.ok,
-      provider: result,
-    }),
-    {
-      status: response.ok ? 200 : 400,
-      headers: { "content-type": "application/json" },
-    },
-  );
 });

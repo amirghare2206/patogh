@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:patogh/models/timeline_comment.dart';
 import 'package:patogh/models/timeline_post.dart';
+import 'package:patogh/pages/chat_room_page.dart';
 import 'package:patogh/models/user_role.dart';
 import 'package:patogh/services/media_service.dart';
 import 'package:patogh/services/platform_services.dart';
@@ -51,7 +52,7 @@ class TimelinePage extends StatelessWidget {
                 const SizedBox(height: 6),
                 const Text(
                   'تجربه آدم‌ها از پاتوق‌هایی که در آن‌ها حضور داشته‌اند',
-                  style: TextStyle(color: Color(0xFFAAAAAA), fontSize: 12),
+                  style: TextStyle(color: Color(0xFFC2C9D9), fontSize: 12),
                 ),
                 if (appState.timelineLoading) ...[
                   const SizedBox(height: 12),
@@ -115,7 +116,7 @@ class TimelinePage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 34),
       decoration: BoxDecoration(
-        color: const Color(0xFF181818),
+        color: const Color(0xFF20263B),
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
@@ -146,7 +147,7 @@ class TimelinePage extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF181818),
+        color: const Color(0xFF20263B),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -155,7 +156,7 @@ class TimelinePage extends StatelessWidget {
           Row(
             children: [
               const CircleAvatar(
-                backgroundColor: Color(0xFF2A2A2A),
+                backgroundColor: Color(0xFF2A314A),
                 child: Icon(Icons.person_rounded),
               ),
               const SizedBox(width: 10),
@@ -170,7 +171,7 @@ class TimelinePage extends StatelessWidget {
                     Text(
                       '${post.roleLabel} • ${post.createdAt}',
                       style: const TextStyle(
-                        color: Color(0xFF8F8F8F),
+                        color: Color(0xFF9BA5BC),
                         fontSize: 10,
                       ),
                     ),
@@ -186,42 +187,51 @@ class TimelinePage extends StatelessWidget {
                     color: PatoghTheme.orange,
                   ),
                 ),
-              if (post.authorId != null &&
-                  post.authorId != PlatformServices.currentUserId)
+              if (post.authorId != null)
                 PopupMenuButton<String>(
                   enabled: !busy,
                   onSelected: (value) async {
                     try {
-                      if (value == 'report') {
-                        await appState.reportContent(
-                          targetType: 'timeline_post',
-                          targetId: post.id,
+                      if (value == 'edit') {
+                        final controller = TextEditingController(text: post.text);
+                        final edited = await showDialog<String>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('ویرایش پست'),
+                            content: TextField(controller: controller, minLines: 2, maxLines: 6, maxLength: 4000),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+                              FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('ذخیره')),
+                            ],
+                          ),
                         );
-                        if (context.mounted) {
-                          _snack(context, 'گزارش ثبت شد.');
-                        }
+                        controller.dispose();
+                        if (edited != null) await appState.editTimelinePost(post.id, edited);
+                      } else if (value == 'delete') {
+                        await appState.deleteTimelinePost(post.id);
+                      } else if (value == 'message' && post.authorId != null) {
+                        await _openPrivateChat(context, post.authorId!, post.author);
+                      } else if (value == 'report') {
+                        await appState.reportContent(targetType: 'timeline_post', targetId: post.id);
+                        if (context.mounted) _snack(context, 'گزارش ثبت شد.');
                       } else if (value == 'block' && post.authorId != null) {
                         await appState.blockUser(post.authorId!);
-                        if (context.mounted) {
-                          _snack(context, 'کاربر مسدود شد.');
-                        }
+                        if (context.mounted) _snack(context, 'کاربر مسدود شد.');
                       }
                     } catch (error) {
-                      if (context.mounted) {
-                        _snack(context, 'عملیات انجام نشد: $error');
-                      }
+                      if (context.mounted) _snack(context, 'عملیات انجام نشد: $error');
                     }
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: 'report',
-                      child: Text('گزارش محتوا'),
-                    ),
-                    PopupMenuItem(
-                      value: 'block',
-                      child: Text('مسدود کردن کاربر'),
-                    ),
-                  ],
+                  itemBuilder: (_) => post.authorId == PlatformServices.currentUserId
+                      ? const [
+                          PopupMenuItem(value: 'edit', child: Text('ویرایش پست')),
+                          PopupMenuItem(value: 'delete', child: Text('حذف پست')),
+                        ]
+                      : const [
+                          PopupMenuItem(value: 'message', child: Text('ارسال پیام خصوصی')),
+                          PopupMenuItem(value: 'report', child: Text('گزارش محتوا')),
+                          PopupMenuItem(value: 'block', child: Text('مسدود کردن کاربر')),
+                        ],
                 ),
             ],
           ),
@@ -353,15 +363,24 @@ class TimelinePage extends StatelessWidget {
       ].join('\n');
       await Clipboard.setData(ClipboardData(text: text));
       if (context.mounted) {
-        _snack(
-          context,
-          'متن پست برای اشتراک‌گذاری کپی شد.',
-        );
+        _snack(context, 'متن پست برای اشتراک‌گذاری کپی شد.');
       }
     } catch (error) {
       if (context.mounted) {
         _snack(context, 'اشتراک‌گذاری ثبت نشد: $error');
       }
+    }
+  }
+
+  Future<void> _openPrivateChat(BuildContext context, String userId, String displayName) async {
+    try {
+      final roomId = await PlatformServices.openDirectConversationV20(userId);
+      if (!context.mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => ChatRoomPage(roomId: roomId, title: 'گفت‌وگو با $displayName', canPost: true),
+      ));
+    } catch (error) {
+      if (context.mounted) _snack(context, 'شروع گفت‌وگوی خصوصی انجام نشد: $error');
     }
   }
 
@@ -377,13 +396,16 @@ class TimelinePage extends StatelessWidget {
 
     if (!context.mounted) return;
     final controller = TextEditingController();
+    String? replyingToCommentId;
+    String? replyingToName;
 
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: const Color(0xFF151515),
-      builder: (sheetContext) => AnimatedBuilder(
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => AnimatedBuilder(
         animation: appState,
         builder: (sheetContext, _) {
           final comments = appState.commentsForPost(post.id);
@@ -449,10 +471,29 @@ class TimelinePage extends StatelessWidget {
                             itemCount: comments.length,
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: 8),
-                            itemBuilder: (_, index) =>
-                                _commentTile(comments[index]),
+                            itemBuilder: (_, index) => _commentTile(
+                              sheetContext,
+                              post,
+                              comments[index],
+                              onReply: (comment) => setSheetState(() {
+                                replyingToCommentId = comment.id;
+                                replyingToName = comment.authorName;
+                              }),
+                            ),
                           ),
                   ),
+                  if (replyingToCommentId != null)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () => setSheetState(() {
+                          replyingToCommentId = null;
+                          replyingToName = null;
+                        }),
+                        icon: const Icon(Icons.close_rounded, size: 16),
+                        label: Text('پاسخ به ${replyingToName ?? 'دیدگاه'}'),
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -482,8 +523,13 @@ class TimelinePage extends StatelessWidget {
                                   await appState.addTimelineComment(
                                     post.id,
                                     text,
+                                    parentCommentId: replyingToCommentId,
                                   );
                                   controller.clear();
+                                  setSheetState(() {
+                                    replyingToCommentId = null;
+                                    replyingToName = null;
+                                  });
                                 } catch (error) {
                                   if (sheetContext.mounted) {
                                     _snack(
@@ -503,19 +549,25 @@ class TimelinePage extends StatelessWidget {
           );
         },
       ),
+      ),
     );
 
     controller.dispose();
   }
 
-  Widget _commentTile(TimelineComment comment) {
-    final mine = comment.authorId != null &&
-        comment.authorId == PlatformServices.currentUserId;
-
+  Widget _commentTile(
+    BuildContext context,
+    TimelinePost post,
+    TimelineComment comment, {
+    required ValueChanged<TimelineComment> onReply,
+  }) {
+    final mine = comment.authorId == PlatformServices.currentUserId;
+    final canManage = mine || post.authorId == PlatformServices.currentUserId || appState.role == UserRole.admin;
     return Container(
+      margin: EdgeInsets.only(right: comment.parentCommentId == null ? 0 : 18),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: mine ? const Color(0xFF242018) : const Color(0xFF202020),
+        color: mine ? const Color(0xFF242018) : const Color(0xFF2A314A),
         borderRadius: BorderRadius.circular(15),
       ),
       child: Column(
@@ -523,26 +575,62 @@ class TimelinePage extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  comment.authorName,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                  ),
+              Expanded(child: Text(comment.authorName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900))),
+              Text(_commentTime(comment.createdAt), style: const TextStyle(color: PatoghTheme.muted, fontSize: 9)),
+              if (!comment.isDeleted)
+                PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
+                  onSelected: (value) async {
+                    try {
+                      if (value == 'reply') {
+                        onReply(comment);
+                      } else if (value == 'edit') {
+                        final controller = TextEditingController(text: comment.text);
+                        final edited = await showDialog<String>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('ویرایش دیدگاه'),
+                            content: TextField(controller: controller, minLines: 2, maxLines: 5, maxLength: 2000),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+                              FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('ذخیره')),
+                            ],
+                          ),
+                        );
+                        controller.dispose();
+                        if (edited != null && edited.isNotEmpty) await appState.editTimelineComment(post.id, comment.id, edited);
+                      } else if (value == 'delete') {
+                        await appState.deleteTimelineComment(post.id, comment.id);
+                      } else if (value == 'message' && comment.authorId != null) {
+                        await _openPrivateChat(context, comment.authorId!, comment.authorName);
+                      } else if (value == 'block' && comment.authorId != null) {
+                        await appState.blockUser(comment.authorId!);
+                        if (context.mounted) _snack(context, 'کاربر مسدود شد.');
+                      } else if (value == 'report') {
+                        await appState.reportContent(targetType: 'comment', targetId: comment.id);
+                        if (context.mounted) _snack(context, 'گزارش دیدگاه ثبت شد.');
+                      }
+                    } catch (error) {
+                      if (context.mounted) _snack(context, 'عملیات دیدگاه انجام نشد: $error');
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    if (comment.canReply) const PopupMenuItem(value: 'reply', child: Text('پاسخ به دیدگاه')),
+                    if (mine) const PopupMenuItem(value: 'edit', child: Text('ویرایش')),
+                    if (canManage) const PopupMenuItem(value: 'delete', child: Text('حذف')),
+                    if (!mine) const PopupMenuItem(value: 'message', child: Text('ارسال پیام خصوصی')),
+                    if (!mine) const PopupMenuItem(value: 'block', child: Text('مسدود کردن کاربر')),
+                    if (!mine) const PopupMenuItem(value: 'report', child: Text('گزارش دیدگاه')),
+                  ],
                 ),
-              ),
-              Text(
-                _commentTime(comment.createdAt),
-                style: const TextStyle(
-                  color: PatoghTheme.muted,
-                  fontSize: 9,
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 5),
           Text(comment.text, style: const TextStyle(height: 1.6)),
+          if (comment.editedAt != null && !comment.isDeleted)
+            const Padding(padding: EdgeInsets.only(top: 3), child: Text('ویرایش‌شده', style: TextStyle(color: PatoghTheme.muted, fontSize: 9))),
+          if (comment.parentCommentId != null)
+            const Padding(padding: EdgeInsets.only(top: 3), child: Text('پاسخ به دیدگاه', style: TextStyle(color: PatoghTheme.orange, fontSize: 9))),
         ],
       ),
     );
@@ -691,8 +779,6 @@ class TimelinePage extends StatelessWidget {
   }
 
   void _snack(BuildContext context, String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 }

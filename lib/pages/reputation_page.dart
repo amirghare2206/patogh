@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:patogh/config/app_config.dart';
 import 'package:patogh/models/ecosystem_models.dart';
 import 'package:patogh/state/app_state.dart';
 import 'package:patogh/theme/patogh_theme.dart';
@@ -10,6 +11,24 @@ class ReputationPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AppConfig.useSupabase) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('اعتبار و بازخورد'),
+          leading: IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_forward_rounded)),
+        ),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(28),
+            child: Text(
+              'امتیاز تجمیعی میزبان، برگزارکننده و سایر موجودیت‌ها هنوز از داده‌های تأییدشده سرور محاسبه نمی‌شود. برای جلوگیری از نمایش اطلاعات ساختگی، فقط بازخورد واقعی هر رویداد در صفحه همان رویداد نمایش داده می‌شود.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: PatoghTheme.muted, height: 1.8),
+            ),
+          ),
+        ),
+      );
+    }
     final profile = appState.reputationById(reputationId);
 
     return Scaffold(
@@ -39,14 +58,14 @@ class ReputationPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF181818),
+        color: const Color(0xFF20263B),
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
         children: [
           const CircleAvatar(
             radius: 34,
-            backgroundColor: Color(0xFF2A2A2A),
+            backgroundColor: Color(0xFF2A314A),
             child: Icon(
               Icons.verified_rounded,
               color: PatoghTheme.orange,
@@ -60,7 +79,7 @@ class ReputationPage extends StatelessWidget {
           ),
           Text(
             profile.entityType,
-            style: const TextStyle(color: Color(0xFFAAAAAA)),
+            style: const TextStyle(color: Color(0xFFC2C9D9)),
           ),
           const SizedBox(height: 16),
           Row(
@@ -94,7 +113,7 @@ class ReputationPage extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xFF999999), fontSize: 9),
+          style: const TextStyle(color: Color(0xFFADB6CA), fontSize: 9),
         ),
       ],
     );
@@ -104,7 +123,7 @@ class ReputationPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF181818),
+        color: const Color(0xFF20263B),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -143,7 +162,7 @@ class ReputationPage extends StatelessWidget {
           const Text(
             'این درصد از بازخوردهای حضور تأییدشده ساخته می‌شود؛ ادعای صاحب پروفایل و تجربه کاربران جدا نمایش داده می‌شوند.',
             style: TextStyle(
-              color: Color(0xFF999999),
+              color: Color(0xFFADB6CA),
               fontSize: 10,
               height: 1.6,
             ),
@@ -157,7 +176,7 @@ class ReputationPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF181818),
+        color: const Color(0xFF20263B),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -188,13 +207,13 @@ class ReputationPage extends StatelessWidget {
                     minHeight: 7,
                     borderRadius: BorderRadius.circular(20),
                     color: PatoghTheme.orange,
-                    backgroundColor: const Color(0xFF2A2A2A),
+                    backgroundColor: const Color(0xFF2A314A),
                   ),
                 ],
               ),
             ),
           ),
-          const Divider(color: Color(0xFF303030)),
+          const Divider(color: Color(0xFF414A66)),
           const Text('نقاط قوت', style: TextStyle(fontWeight: FontWeight.w900)),
           const SizedBox(height: 6),
           ...profile.strengths.map(
@@ -212,7 +231,7 @@ class ReputationPage extends StatelessWidget {
           ...profile.improvements.map(
             (item) => Text(
               '• $item',
-              style: const TextStyle(color: Color(0xFFFFC36B), height: 1.7),
+              style: const TextStyle(color: Color(0xFFEEDCA6), height: 1.7),
             ),
           ),
         ],
@@ -235,7 +254,7 @@ class ReputationPage extends StatelessWidget {
         if (entries.isEmpty)
           const Text(
             'هنوز بازخورد نمایشی ثبت نشده.',
-            style: TextStyle(color: Color(0xFF999999)),
+            style: TextStyle(color: Color(0xFFADB6CA)),
           )
         else
           ...entries.map(
@@ -243,7 +262,7 @@ class ReputationPage extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF181818),
+                color: const Color(0xFF20263B),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Column(
@@ -278,7 +297,7 @@ class ReputationPage extends StatelessWidget {
                   Text(
                     item.eventTitle,
                     style: const TextStyle(
-                      color: Color(0xFF8F8F8F),
+                      color: Color(0xFF9BA5BC),
                       fontSize: 10,
                     ),
                   ),

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:patogh/config/app_config.dart';
 import 'package:patogh/pages/campaigns_page.dart';
 import 'package:patogh/pages/dependents_page.dart';
 import 'package:patogh/pages/enterprise_page.dart';
 import 'package:patogh/pages/event_request_page.dart';
 import 'package:patogh/pages/feedback_center_page.dart';
 import 'package:patogh/pages/sponsorship_page.dart';
+import 'package:patogh/pages/surprise_page.dart';
+import 'package:patogh/pages/golrizon_page.dart';
 import 'package:patogh/pages/venue_types_page.dart';
 import 'package:patogh/pages/social_links_page.dart';
 import 'package:patogh/pages/my_circle_page.dart';
@@ -24,7 +27,7 @@ class EcosystemHubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = <(String, String, IconData, Widget)>[
+    final allItems = <(String, String, IconData, Widget)>[
       (
         'اعتبار و بازخورد',
         'امتیاز موجودیت‌ها، حضور و تطابق ادعا با واقعیت',
@@ -66,6 +69,18 @@ class EcosystemHubPage extends StatelessWidget {
         'حمایت کامل یا جزئی و دعوت ظرفیت‌محور کاربران',
         Icons.volunteer_activism_rounded,
         const SponsorshipPage(),
+      ),
+      (
+        'سورپرایز',
+        'برنامه‌ریزی غافلگیری و مدیریت همراهان',
+        Icons.card_giftcard_rounded,
+        const SurprisePage(),
+      ),
+      (
+        'گل‌ریزون',
+        'مشارکت امن در کار خیر و رویدادهای جمعی',
+        Icons.volunteer_activism_rounded,
+        const GolrizonPage(),
       ),
       (
         'نقشه ایران',
@@ -134,6 +149,37 @@ class EcosystemHubPage extends StatelessWidget {
         const ConferenceCenterPage(),
       ),
     ];
+    final connectedItems = <String>{
+      'اعتبار و بازخورد',
+      'شبکه‌های اجتماعی',
+    };
+    if (AppConfig.batch1ServicesEnabled) {
+      connectedItems.addAll({
+        'درخواست رویداد',
+        'حلقه من',
+        'خاطرات و سالگردها',
+        'زمان و مناسبت‌ها',
+        'مموریال',
+        'مراسم خصوصی',
+      });
+    }
+    if (AppConfig.batch2ServicesEnabled) {
+      connectedItems.addAll({'سورپرایز', 'گل‌ریزون'});
+    }
+    if (AppConfig.batch3ServicesEnabled) {
+      connectedItems.addAll({
+        'باشگاه‌های پاتوق',
+        'همایش و کنفرانس',
+        'اسپانسرینگ',
+        'پاتوق سازمانی',
+      });
+    }
+    if (AppConfig.isStaging && AppConfig.batch4ServicesEnabled) {
+      connectedItems.addAll({'تعامل هوشمند', 'دستیار پاتوق'});
+    }
+    final items = AppConfig.useSupabase
+        ? allItems.where((item) => connectedItems.contains(item.$1)).toList()
+        : allItems;
 
     return Scaffold(
       appBar: AppBar(
@@ -149,7 +195,7 @@ class EcosystemHubPage extends StatelessWidget {
           return Container(
             margin: const EdgeInsets.only(bottom: 10),
             child: Material(
-              color: const Color(0xFF181818),
+              color: const Color(0xFF20263B),
               borderRadius: BorderRadius.circular(19),
               child: ListTile(
                 onTap: () =>
@@ -163,7 +209,7 @@ class EcosystemHubPage extends StatelessWidget {
                 subtitle: Text(
                   item.$2,
                   style: const TextStyle(
-                    color: Color(0xFF999999),
+                    color: Color(0xFFADB6CA),
                     fontSize: 10,
                   ),
                 ),

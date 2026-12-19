@@ -54,12 +54,22 @@ class EventCard extends StatelessWidget {
                         left: 12,
                         top: 12,
                         child: IconButton.filledTonal(
-                          onPressed: () => appState.toggleFavorite(event.id),
+                          onPressed: () async {
+                            try {
+                              await appState.toggleFavorite(event.id);
+                            } catch (error) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('ذخیره علاقه‌مندی انجام نشد: $error')),
+                                );
+                              }
+                            }
+                          },
                           icon: Icon(
                             favorite
                                 ? Icons.favorite_rounded
                                 : Icons.favorite_border_rounded,
-                            color: favorite ? Colors.redAccent : Colors.white,
+                            color: favorite ? const Color(0xFFEABBCB) : Colors.white,
                           ),
                         ),
                       ),
@@ -97,9 +107,13 @@ class EventCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            event.isFull
-                                ? 'تکمیل ظرفیت'
-                                : '${event.seatsLeft} صندلی باقی مانده',
+                            event.lifecycleStatus == 'cancelled'
+                                ? 'لغو شده'
+                                : const {'completed', 'archived'}.contains(event.lifecycleStatus)
+                                    ? 'برگزار شده'
+                                    : event.isFull
+                                        ? 'تکمیل ظرفیت'
+                                        : '${event.seatsLeft} صندلی باقی مانده',
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w800,

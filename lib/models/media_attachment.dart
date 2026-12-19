@@ -36,7 +36,6 @@ class MediaAttachment {
     );
   }
 
-
   Map<String, dynamic> toMap() => {
     'id': id,
     'media_type': switch (kind) {

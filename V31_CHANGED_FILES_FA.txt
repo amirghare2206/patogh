@@ -1,0 +1,16 @@
+lib/pages/admin/admin_pricing_intelligence_page.dart
+lib/pages/admin/time_engine_admin_page.dart
+lib/pages/booking_builder_page.dart
+lib/pages/conference_center_page.dart
+lib/pages/create_event_page.dart
+lib/pages/post_event_feedback_page.dart
+lib/pages/profile_page.dart
+lib/pages/timeline_page.dart
+lib/services/media_service.dart
+lib/services/platform_services.dart
+lib/state/app_state.dart
+lib/theme/patogh_theme.dart
+lib/widgets/role_operations_panel.dart
+pubspec.yaml
+tool/preflight_v28_reference_design.py
+tool/preflight_v30_market_rc.py

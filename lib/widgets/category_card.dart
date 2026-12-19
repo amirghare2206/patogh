@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:patogh/models/patogh_category.dart';
+import 'package:patogh/theme/patogh_theme.dart';
 
 class CategoryCard extends StatelessWidget {
   final PatoghCategory category;
@@ -10,12 +11,14 @@ class CategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: PatoghTheme.surface,
       borderRadius: BorderRadius.circular(22),
+      shadowColor: Colors.black.withAlpha(20),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
-        child: Padding(
+        child: Container(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), border: Border.all(color: PatoghTheme.border.withAlpha(170))),
           padding: const EdgeInsets.fromLTRB(8, 11, 8, 9),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -49,7 +52,7 @@ class CategoryCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: Color(0xFF262626),
+                  color: PatoghTheme.text,
                   fontWeight: FontWeight.w900,
                   fontSize: 12,
                 ),
@@ -61,8 +64,8 @@ class CategoryCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: Color(0xFF616161),
-                  fontSize: 8.5,
+                  color: PatoghTheme.muted,
+                  fontSize: 10,
                   height: 1.25,
                 ),
               ),

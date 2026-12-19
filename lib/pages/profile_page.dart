@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:patogh/models/user_role.dart';
+import 'package:patogh/config/app_config.dart';
 import 'package:patogh/pages/archive_page.dart';
 import 'package:patogh/pages/badges_page.dart';
 import 'package:patogh/pages/calendar_page.dart';
 import 'package:patogh/pages/edit_profile_page.dart';
 import 'package:patogh/pages/feedback_center_page.dart';
+import 'package:patogh/pages/role_reputation_dashboard_page.dart';
+import 'package:patogh/pages/participant_public_profile_page.dart';
+import 'package:patogh/services/platform_services.dart';
 import 'package:patogh/pages/ecosystem_hub_page.dart';
 import 'package:patogh/pages/engagement_hub_page.dart';
 import 'package:patogh/pages/dependents_page.dart';
@@ -41,26 +46,48 @@ class ProfilePage extends StatelessWidget {
                 style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 20),
-              Center(
-                child: ProfileAvatarImage(
-                  avatarUrl: profile?.avatarUrl,
-                  radius: 44,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                profile?.name ?? 'کاربر پاتوق',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              Text(
-                profile?.city ?? 'مشهد',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFAAAAAA)),
-              ),
+              Builder(builder: (context) {
+                final role = appState.role;
+                final accent = PatoghTheme.accentForRole(role);
+                return Container(
+                  padding: const EdgeInsets.fromLTRB(18, 20, 18, 17),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(26),
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [accent.withAlpha(48), PatoghTheme.surface],
+                    ),
+                    border: Border.all(color: accent.withAlpha(100)),
+                  ),
+                  child: Column(children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: accent.withAlpha(180), width: 2),
+                      ),
+                      child: ProfileAvatarImage(avatarUrl: profile?.avatarUrl, radius: 43),
+                    ),
+                    const SizedBox(height: 11),
+                    Text(profile?.name ?? 'کاربر پاتوق', textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    Text(profile?.city ?? 'شهر ثبت‌نشده', textAlign: TextAlign.center,
+                      style: const TextStyle(color: PatoghTheme.muted, fontSize: 12)),
+                    const SizedBox(height: 11),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(color: accent.withAlpha(34), borderRadius: BorderRadius.circular(30)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.verified_user_rounded, color: accent, size: 15),
+                        const SizedBox(width: 6),
+                        Text(role.label, style: TextStyle(color: accent, fontSize: 11, fontWeight: FontWeight.w700)),
+                      ]),
+                    ),
+                  ]),
+                );
+              }),
               const SizedBox(height: 18),
               Wrap(
                 alignment: WrapAlignment.center,
@@ -83,34 +110,54 @@ class ProfilePage extends StatelessWidget {
                 'نقش‌های من و تغییر پنل',
                 const RoleCenterPage(),
               ),
+              if (AppConfig.useSupabase && PlatformServices.currentUserId != null) ...[
+                _tile(
+                  context,
+                  Icons.workspace_premium_rounded,
+                  'اعتبار و بازخورد من',
+                  const RoleReputationDashboardPage(role: 'participant'),
+                ),
+                _tile(
+                  context,
+                  Icons.public_rounded,
+                  'پروفایل عمومی شرکت‌کننده',
+                  ParticipantPublicProfilePage(
+                    userId: PlatformServices.currentUserId!,
+                  ),
+                ),
+              ],
               _tile(
                 context,
                 Icons.link_rounded,
                 'شبکه‌های اجتماعی و دسترسی',
                 const SocialLinksPage(),
               ),
-              _tile(
-                context,
-                Icons.location_city_rounded,
-                'استان و شهر فعالیت',
-                IranLocationPickerPage(
-                  initialProvince: appState.selectedProvince,
-                  initialCity: appState.selectedCity,
-                  title: 'استان و شهر فعالیت',
+              if (!AppConfig.useSupabase)
+                _tile(
+                  context,
+                  Icons.location_city_rounded,
+                  'استان و شهر فعالیت',
+                  IranLocationPickerPage(
+                    initialProvince: appState.selectedProvince,
+                    initialCity: appState.selectedCity,
+                    title: 'استان و شهر فعالیت',
+                  ),
                 ),
-              ),
-              _tile(
-                context,
-                Icons.diversity_1_rounded,
-                'حلقه من؛ دوستان و خانواده',
-                const MyCirclePage(),
-              ),
-              _tile(
-                context,
-                Icons.people_alt_rounded,
-                'تعامل هوشمند و هم‌پاتوقی‌ها',
-                const SocialDiscoveryPage(),
-              ),
+              if (!AppConfig.useSupabase || AppConfig.batch1ServicesEnabled)
+                _tile(
+                  context,
+                  Icons.diversity_1_rounded,
+                  'حلقه من؛ دوستان و خانواده',
+                  const MyCirclePage(),
+                ),
+              if (!AppConfig.useSupabase ||
+                  (AppConfig.isStaging && AppConfig.batch4ServicesEnabled))
+                _tile(
+                  context,
+                  Icons.people_alt_rounded,
+                  'تعامل هوشمند و هم‌پاتوقی‌ها',
+                  const SocialDiscoveryPage(),
+                ),
               _tile(
                 context,
                 Icons.calendar_month_rounded,
@@ -120,31 +167,48 @@ class ProfilePage extends StatelessWidget {
               _tile(
                 context,
                 Icons.history_rounded,
-                'آرشیو پاتوق‌ها',
+                'آرشیو پاتوق‌ها و علاقه‌مندی‌ها',
                 const ArchivePage(),
               ),
+              if (!AppConfig.useSupabase || AppConfig.batch1ServicesEnabled)
+                _tile(
+                  context,
+                  Icons.photo_album_rounded,
+                  'خاطرات و سالگردها',
+                  const MemoriesLibraryPage(),
+                ),
+              // XP, passport stamps, story routes and badges are local demo
+              // state only; never expose them as real account data.
+              if (!AppConfig.useSupabase) ...[
+                _tile(
+                  context,
+                  Icons.emoji_events_outlined,
+                  'مدال‌ها و افتخارات (دمو)',
+                  const BadgesPage(),
+                ),
+                _tile(
+                  context,
+                  Icons.explore_rounded,
+                  'گذرنامه، چالش و مسیر (دمو)',
+                  const EngagementHubPage(),
+                ),
+              ],
               _tile(
                 context,
-                Icons.photo_album_rounded,
-                'خاطرات و سالگردها',
-                const MemoriesLibraryPage(),
+                Icons.verified_rounded,
+                'اعتبار، حضور و بازخورد',
+                const FeedbackCenterPage(),
               ),
               _tile(
                 context,
-                Icons.emoji_events_outlined,
-                'مدال‌ها و افتخارات',
-                const BadgesPage(),
-              ),
-              _tile(
-                context,
-                Icons.explore_rounded,
-                'گذرنامه، چالش و مسیر',
-                const EngagementHubPage(),
+                Icons.family_restroom_rounded,
+                'فرزندان و افراد تحت سرپرستی',
+                const DependentsPage(),
               ),
               _tile(
                 context,
                 Icons.hub_rounded,
-                'اکوسیستم کامل پاتوق',
+                'اکوسیستم پاتوق',
                 const EcosystemHubPage(),
               ),
               _tile(
@@ -162,20 +226,8 @@ class ProfilePage extends StatelessWidget {
               _tile(
                 context,
                 Icons.chat_bubble_rounded,
-                'پیام‌ها و پشتیبانی',
+                'پیام‌ها و گفت‌وگوها',
                 const ChatPage(),
-              ),
-              _tile(
-                context,
-                Icons.verified_rounded,
-                'اعتبار، حضور و بازخورد',
-                const FeedbackCenterPage(),
-              ),
-              _tile(
-                context,
-                Icons.family_restroom_rounded,
-                'فرزندان و افراد تحت سرپرستی',
-                const DependentsPage(),
               ),
               _tile(
                 context,
@@ -183,12 +235,13 @@ class ProfilePage extends StatelessWidget {
                 'حریم خصوصی',
                 const PrivacyPage(),
               ),
-              _tile(
-                context,
-                Icons.dashboard_customize_rounded,
-                'داشبورد میزبان',
-                const HostDashboardPage(),
-              ),
+              if (!AppConfig.useSupabase)
+                _tile(
+                  context,
+                  Icons.dashboard_customize_rounded,
+                  'داشبورد میزبان (دمو)',
+                  const HostDashboardPage(),
+                ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () => appState.logout(),
@@ -209,7 +262,7 @@ class ProfilePage extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: const Color(0xFF171717),
+        color: const Color(0xFF20263B),
         borderRadius: BorderRadius.circular(18),
         child: ListTile(
           onTap: () {

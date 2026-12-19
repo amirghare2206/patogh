@@ -38,7 +38,7 @@ class _RouteStoryPageState extends State<RouteStoryPage> {
               const Text(
                 'در نسخه واقعی، کاربر خودش «شروع مسیر» را فعال می‌کند. موقعیت فقط در طول Session برای پیشنهاد داستان‌های نزدیک استفاده می‌شود و امکان دانلود آفلاین روایت‌ها پیش‌بینی شده است.',
                 style: TextStyle(
-                  color: Color(0xFFAAAAAA),
+                  color: Color(0xFFC2C9D9),
                   fontSize: 11,
                   height: 1.7,
                 ),
@@ -61,7 +61,7 @@ class _RouteStoryPageState extends State<RouteStoryPage> {
               Container(
                 padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF181818),
+                  color: const Color(0xFF20263B),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Column(
@@ -78,7 +78,7 @@ class _RouteStoryPageState extends State<RouteStoryPage> {
                     Text(
                       selected.corridor.join(' • '),
                       style: const TextStyle(
-                        color: Color(0xFFAAAAAA),
+                        color: Color(0xFFC2C9D9),
                         fontSize: 10,
                       ),
                     ),
@@ -127,7 +127,7 @@ class _RouteStoryPageState extends State<RouteStoryPage> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: const Color(0xFF181818),
+        color: const Color(0xFF20263B),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -146,7 +146,7 @@ class _RouteStoryPageState extends State<RouteStoryPage> {
               const Spacer(),
               Text(
                 story.durationLabel,
-                style: const TextStyle(color: Color(0xFF999999), fontSize: 10),
+                style: const TextStyle(color: Color(0xFFADB6CA), fontSize: 10),
               ),
             ],
           ),
@@ -162,7 +162,7 @@ class _RouteStoryPageState extends State<RouteStoryPage> {
           Text(
             story.summary,
             style: const TextStyle(
-              color: Color(0xFFBBBBBB),
+              color: Color(0xFFD0D5E2),
               height: 1.6,
               fontSize: 11,
             ),
@@ -197,7 +197,7 @@ class _RouteStoryPageState extends State<RouteStoryPage> {
                       Text(
                         'راوی/منبع: ${story.authorLabel}',
                         style: const TextStyle(
-                          color: Color(0xFF999999),
+                          color: Color(0xFFADB6CA),
                           fontSize: 10,
                         ),
                       ),

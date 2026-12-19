@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:patogh/pages/notifications_page.dart';
 import 'package:flutter/material.dart';
+import 'package:patogh/config/app_config.dart';
 import 'package:patogh/models/ecosystem_models.dart';
 import 'package:patogh/models/v8_models.dart';
-import 'package:patogh/pages/campaigns_page.dart';
 import 'package:patogh/pages/iran_location_picker_page.dart';
 import 'package:patogh/pages/memories_library_page.dart';
 import 'package:patogh/pages/private_events_page.dart';
@@ -15,6 +15,8 @@ import 'package:patogh/pages/time_occasion_hub_page.dart';
 import 'package:patogh/state/app_state.dart';
 import 'package:patogh/theme/patogh_theme.dart';
 import 'package:patogh/pages/profile_page.dart';
+import 'package:patogh/pages/services_hub_page.dart';
+import 'package:patogh/pages/social_hub_page.dart';
 import 'package:patogh/pages/category_events_page.dart';
 import 'package:patogh/models/patogh_category.dart';
 import 'package:patogh/data/mock_data.dart' as mock;
@@ -54,8 +56,16 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  List<BannerItem> get _homeBanners =>
-      appState.banners.where((item) => item.placement == 'home').toList();
+  bool _bannerDestinationEnabled(BannerItem item) => switch (item.actionTarget) {
+        'private_events' || 'memories' || 'calendar' =>
+          !AppConfig.useSupabase || AppConfig.batch1ServicesEnabled,
+        'surprise' => !AppConfig.useSupabase || AppConfig.batch2ServicesEnabled,
+        _ => true,
+      };
+
+  List<BannerItem> get _homeBanners => appState.banners
+      .where((item) => item.active && item.placement == 'home' && _bannerDestinationEnabled(item))
+      .toList();
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +77,12 @@ class _HomePageState extends State<HomePage> {
 
           return RefreshIndicator(
             onRefresh: () async {
-              await appState.refreshSocialV12();
+              final errors = await appState.refreshParticipantHomeV14();
+              if (errors.isNotEmpty && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('بخشی از اطلاعات تازه نشد: ${errors.join(' • ')}')),
+                );
+              }
             },
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -172,38 +187,16 @@ class _HomePageState extends State<HomePage> {
           Positioned(
             left: 0,
             top: 8,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                IconButton.filledTonal(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const NotificationsPage(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.notifications_rounded),
-                  tooltip: 'اعلان‌ها',
-                ),
-
-                Positioned(
-                  right: 3,
-                  top: 2,
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: PatoghTheme.orange,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Theme.of(context).scaffoldBackgroundColor,
-                        width: 2,
-                      ),
-                    ),
+            child: IconButton.filledTonal(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const NotificationsPage(),
                   ),
-                ),
-              ],
+                );
+              },
+              icon: const Icon(Icons.notifications_rounded),
+              tooltip: 'اعلان‌ها',
             ),
           ),
         ],
@@ -222,7 +215,7 @@ class _HomePageState extends State<HomePage> {
             colors: [PatoghTheme.surface2, PatoghTheme.purple.withAlpha(35)],
           ),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFF3C426D)),
+          border: Border.all(color: const Color(0xFF414A66)),
         ),
         child: Row(
           children: [
@@ -310,19 +303,23 @@ class _HomePageState extends State<HomePage> {
                               width: 68,
                               height: 68,
                               padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
+                              decoration: const BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: PatoghTheme.purple.withAlpha(100),
-                                  width: 2,
-                                ),
+                                gradient: PatoghTheme.brandGradient,
                               ),
-                              child: const CircleAvatar(
-                                backgroundColor: PatoghTheme.surface2,
-                                child: Icon(
-                                  Icons.person_rounded,
-                                  size: 31,
-                                  color: Colors.white,
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).scaffoldBackgroundColor,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const CircleAvatar(
+                                  backgroundColor: PatoghTheme.surface2,
+                                  child: Icon(
+                                    Icons.person_rounded,
+                                    size: 31,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
@@ -472,7 +469,7 @@ class _HomePageState extends State<HomePage> {
                                   'اسپانسرشده',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 9,
+                                    fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -498,7 +495,7 @@ class _HomePageState extends State<HomePage> {
               height: 7,
               margin: const EdgeInsets.symmetric(horizontal: 3),
               decoration: BoxDecoration(
-                color: selected ? PatoghTheme.orange : const Color(0xFF4A5075),
+                color: selected ? PatoghTheme.orange : PatoghTheme.border,
                 borderRadius: BorderRadius.circular(12),
               ),
             );
@@ -591,10 +588,11 @@ class _HomePageState extends State<HomePage> {
       'talk',
       'intro',
     ];
-    // Always retain the twelve baseline categories shown in the approved
-    // reference; active server categories override their display metadata.
+    // Demo mode may use the bundled catalogue. Connected mode must display
+    // only categories returned by the authenticated server.
     final byId = <String, PatoghCategory>{
-      for (final category in mock.categories) category.id: category,
+      if (!AppConfig.useSupabase)
+        for (final category in mock.categories) category.id: category,
       for (final category in appState.categories)
         if (category.isActive) category.id: category,
     };
@@ -623,6 +621,16 @@ class _HomePageState extends State<HomePage> {
           style: TextStyle(color: PatoghTheme.muted, fontSize: 11, height: 1.6),
         ),
         const SizedBox(height: 15),
+        if (ordered.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 26),
+            child: Text(
+              'در حال حاضر دسته فعالی برای نمایش وجود ندارد. برای تازه‌سازی صفحه را پایین بکش.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: PatoghTheme.muted, fontSize: 11, height: 1.7),
+            ),
+          )
+        else
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -713,7 +721,7 @@ class _HomePageState extends State<HomePage> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Color(0xFF756F83),
-                            fontSize: 8,
+                            fontSize: 10,
                             height: 1.35,
                           ),
                         ),
@@ -730,14 +738,24 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _openBanner(BuildContext context, BannerItem banner) {
-    final page = switch (banner.id) {
-      'banner-discover' => const ReservationPage(),
-      'banner-invites' => const PrivateEventsPage(),
-      'banner-memories' => const MemoriesLibraryPage(),
-      'banner-surprise' => const SurprisePage(),
-      'banner-calendar' => const TimeOccasionHubPage(),
-      _ => const CampaignsPage(),
+    final Widget? page = switch (banner.actionTarget) {
+      'events' => const ReservationPage(),
+      'private_events' when !AppConfig.useSupabase || AppConfig.batch1ServicesEnabled => const PrivateEventsPage(),
+      'memories' when !AppConfig.useSupabase || AppConfig.batch1ServicesEnabled => const MemoriesLibraryPage(),
+      'calendar' when !AppConfig.useSupabase || AppConfig.batch1ServicesEnabled => const TimeOccasionHubPage(),
+      'surprise' when !AppConfig.useSupabase || AppConfig.batch2ServicesEnabled => const SurprisePage(),
+      'private_events' || 'memories' || 'calendar' || 'surprise' => null,
+      'profile' => const ProfilePage(),
+      'social' => const SocialHubPage(),
+      'services' => const ServicesHubPage(),
+      _ => const ReservationPage(),
     };
+    if (page == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('مقصد این پوستر هنوز در این نسخه فعال نیست.'),
+      ));
+      return;
+    }
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
