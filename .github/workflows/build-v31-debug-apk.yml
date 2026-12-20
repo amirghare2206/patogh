@@ -58,6 +58,17 @@ jobs:
       - name: Build debug APK
         run: flutter build apk --debug
 
+      - name: Build profile APK for rendering diagnosis
+        run: flutter build apk --profile --dart-define=PATOGH_MODE=demo
+
+      - name: Upload profile APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: patogh-v31-profile-apk
+          path: build/app/outputs/flutter-apk/app-profile.apk
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
