@@ -1,6 +1,11 @@
 name: Patogh V31 Staging Multiuser APK
 
 on:
+  push:
+    branches:
+      - patogh-v30-clean
+    paths:
+      - .github/workflows/build-v31-staging-profile.yml
   workflow_dispatch:
 
 permissions:
