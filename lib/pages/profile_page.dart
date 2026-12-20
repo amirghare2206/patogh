@@ -41,51 +41,108 @@ class ProfilePage extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(22),
             children: [
+              // Profile heading uses explicit brand text styles, regardless of
+              // platform defaults or inherited text decoration.
               const Text(
                 'پروفایل',
-                style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontFamily: 'PatoghNoto',
+                  fontSize: 23,
+                  fontWeight: FontWeight.w700,
+                  color: PatoghTheme.text,
+                  decoration: TextDecoration.none,
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               Builder(builder: (context) {
                 final role = appState.role;
                 final accent = PatoghTheme.accentForRole(role);
                 return Container(
-                  padding: const EdgeInsets.fromLTRB(18, 20, 18, 17),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(26),
-                    gradient: LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [accent.withAlpha(48), PatoghTheme.surface],
-                    ),
-                    border: Border.all(color: accent.withAlpha(100)),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 22,
                   ),
-                  child: Column(children: [
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: accent.withAlpha(180), width: 2),
+                  decoration: BoxDecoration(
+                    color: PatoghTheme.surface,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: PatoghTheme.border),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: accent, width: 2),
+                        ),
+                        child: ProfileAvatarImage(
+                          avatarUrl: profile?.avatarUrl,
+                          radius: 40,
+                        ),
                       ),
-                      child: ProfileAvatarImage(avatarUrl: profile?.avatarUrl, radius: 43),
-                    ),
-                    const SizedBox(height: 11),
-                    Text(profile?.name ?? 'کاربر پاتوق', textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 4),
-                    Text(profile?.city ?? 'شهر ثبت‌نشده', textAlign: TextAlign.center,
-                      style: const TextStyle(color: PatoghTheme.muted, fontSize: 12)),
-                    const SizedBox(height: 11),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(color: accent.withAlpha(34), borderRadius: BorderRadius.circular(30)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.verified_user_rounded, color: accent, size: 15),
-                        const SizedBox(width: 6),
-                        Text(role.label, style: TextStyle(color: accent, fontSize: 11, fontWeight: FontWeight.w700)),
-                      ]),
-                    ),
-                  ]),
+                      const SizedBox(height: 12),
+                      Text(
+                        profile?.name ?? 'کاربر پاتوق',
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'PatoghNoto',
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          color: PatoghTheme.text,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        profile?.city ?? 'شهر ثبت‌نشده',
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'PatoghNoto',
+                          color: PatoghTheme.muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accent.withAlpha(35),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: accent.withAlpha(85)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.verified_user_rounded,
+                                color: accent, size: 17),
+                            const SizedBox(width: 7),
+                            Text(
+                              role.label,
+                              style: const TextStyle(
+                                fontFamily: 'PatoghNoto',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: PatoghTheme.text,
+                                decoration: TextDecoration.none,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 );
               }),
               const SizedBox(height: 18),
