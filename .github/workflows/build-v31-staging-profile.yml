@@ -1,0 +1,84 @@
+name: Patogh V31 Staging Multiuser APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Configure Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          "$SDKMANAGER" --version
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze and test
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
+
+      - name: Build connected Staging profile APK
+        shell: bash
+        env:
+          STAGING_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$STAGING_URL"
+          test -n "$STAGING_KEY"
+
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+          host = urlsplit(os.environ["STAGING_URL"]).hostname
+          if host != "sxglkafhprigkeqdtanr.supabase.co":
+              raise SystemExit("Incorrect Staging Supabase host")
+          print("Staging host validated")
+          PY
+
+          flutter build apk --profile \
+            --dart-define=PATOGH_MODE=staging \
+            --dart-define=SUPABASE_URL="$STAGING_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$STAGING_KEY" \
+            --dart-define=PATOGH_V14_BATCH1_SERVICES_ENABLED=false \
+            --dart-define=PATOGH_V14_BATCH2_SERVICES_ENABLED=false \
+            --dart-define=PATOGH_V14_BATCH3_SERVICES_ENABLED=false \
+            --dart-define=PATOGH_V14_BATCH4_SERVICES_ENABLED=false \
+            --dart-define=PATOGH_PAYMENT_FLOW_VERIFIED=false
+
+      - name: Upload Staging APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: patogh-v31-staging-multiuser-apk
+          path: build/app/outputs/flutter-apk/app-profile.apk
+          if-no-files-found: error
+          retention-days: 14
